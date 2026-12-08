@@ -245,6 +245,15 @@ switch ( $mode ) {
 			$check( null !== wp_get_ability( $name ), "{$name} is registered" );
 		}
 
+		// WordPress 7.2 takes the capability as data. Earlier versions are not
+		// given it: they would report it as a mistake, which the log scan
+		// at the end of the run fails on.
+		if ( method_exists( wp_get_ability( $names[0] ), 'get_required_capabilities' ) ) {
+			foreach ( $names as $name ) {
+				$check( [ 'manage_options' ] === wp_get_ability( $name )->get_required_capabilities(), "{$name} declares manage_options as its required capability" );
+			}
+		}
+
 		wp_set_current_user( 0 );
 		$check( is_wp_error( wp_get_ability( $names[0] )->execute() ), 'a visitor is refused' );
 

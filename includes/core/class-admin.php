@@ -144,13 +144,21 @@ final class Admin {
 			return;
 		}
 
-		$content = sprintf(
-			/* translators: %s: number of days entries are retained, or "indefinitely". */
-			__( 'Onsite Spam Guard blocks spam submissions on comment, review, and contact forms. When a submission is blocked, the plugin records the visitor IP address, browser user-agent string, and a short excerpt of the submitted content in a log on this site, to help the site owner review false positives and tune spam protection. These entries are stored for %s and are not shared with any third party.', 'onsite-spam-guard' ),
-			(int) get_option( 'simple_spam_shield_log_retention_days', 30 ) > 0
+		// The translator comment goes immediately before the gettext call:
+		// WP-CLI 3 drops one placed before a ternary branch.
+		$days      = (int) get_option( 'simple_spam_shield_log_retention_days', 30 );
+		$retention = $days > 0
+			? sprintf(
 				/* translators: %d: number of days. */
-				? sprintf( _n( '%d day', '%d days', (int) get_option( 'simple_spam_shield_log_retention_days', 30 ), 'onsite-spam-guard' ), (int) get_option( 'simple_spam_shield_log_retention_days', 30 ) )
-				: __( 'as long as the plugin is active', 'onsite-spam-guard' )
+				_n( '%d day', '%d days', $days, 'onsite-spam-guard' ),
+				$days
+			)
+			: __( 'as long as the plugin is active', 'onsite-spam-guard' );
+
+		$content = sprintf(
+			/* translators: %s: how long log entries are kept, such as "30 days", or "as long as the plugin is active". */
+			__( 'Onsite Spam Guard blocks spam submissions on comment, review, and contact forms. When a submission is blocked, the plugin records the visitor IP address, browser user-agent string, and a short excerpt of the submitted content in a log on this site, to help the site owner review false positives and tune spam protection. These entries are stored for %s and are not shared with any third party.', 'onsite-spam-guard' ),
+			$retention
 		);
 
 		wp_add_privacy_policy_content( 'Onsite Spam Guard', wp_kses_post( wpautop( $content ) ) );

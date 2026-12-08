@@ -5,7 +5,8 @@
 # PHPUnit runs against stubs, so it cannot show the plugin working on any
 # particular WordPress. This does. CI runs it at both ends of the range the
 # plugin claims: the declared minimum (`Requires at least`, on the minimum
-# PHP) and the newest version tested (`Tested up to`).
+# PHP) and the newest version tested (`Tested up to`), and on 7.1, the last
+# version with the Abilities API but not 7.2's `required_capabilities`.
 #
 # Stages, each asserted by tests/smoke/checks.php:
 #   1. Upgrade from the previous release by replacing its files, as an update

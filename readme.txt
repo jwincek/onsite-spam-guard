@@ -2,9 +2,9 @@
 Contributors: jeromewincek
 Tags: spam, antispam, comments, honeypot, woocommerce
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.7.3
+Stable tag: 1.7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,10 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 
 == Changelog ==
 
+= 1.7.4 =
+* Tested with WordPress 7.2.
+* On WordPress 7.2 and later, the plugin's two read-only abilities also declare, in the form WordPress 7.2 introduced, that only administrators may use them, so tools can see that without trying. Nothing changes on earlier versions.
+
 = 1.7.3 =
 * Fixed: on sites that send a strict Content Security Policy, which some security plugins and hosts do, every genuine comment and WooCommerce review was refused with "please enable JavaScript". The policy blocked a small script the plugin relied on to add its hidden fields to those forms. The fields are now part of the form itself, so they no longer depend on that script. **Recommended if you use a security plugin that sets security headers.**
 * Changed: visitors with JavaScript turned off can now leave comments and reviews. They were refused before.
@@ -269,6 +273,9 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 * Developed by Jerome Wincek, with engineering assistance from Anthropic's Claude.
 
 == Upgrade Notice ==
+
+= 1.7.4 =
+Tested with WordPress 7.2. Nothing needs reconfiguring.
 
 = 1.7.3 =
 Recommended if a security plugin or your host sends security headers: a strict Content Security Policy made every genuine comment and review be refused. Clear any page cache after updating.

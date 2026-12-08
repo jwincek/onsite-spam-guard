@@ -92,31 +92,39 @@ final class Abilities_API {
 			'show_in_rest' => true,
 		];
 
+		// Who may run them: manage_options, the Spam Logs screen's capability.
+		// WordPress 7.2 lets an ability also declare it as data, checked before
+		// permission_callback and readable by tools without running anything.
+		// 6.9 to 7.1 report an argument they do not know as a mistake
+		// (_doing_it_wrong), so it is added only where WP_Ability has it.
+		$access = [ 'permission_callback' => [ __CLASS__, 'can_read' ] ];
+		if ( property_exists( \WP_Ability::class, 'required_capabilities' ) ) {
+			$access['required_capabilities'] = [ 'manage_options' ];
+		}
+
 		wp_register_ability(
 			self::STATS,
 			[
-				'label'               => __( 'Spam protection summary', 'onsite-spam-guard' ),
-				'description'         => __( 'Summarizes the last 7 days of spam protection: how many submissions were refused, how many monitor mode let through that would otherwise have been refused, and which check refused the most. Refreshed at most every 15 minutes.', 'onsite-spam-guard' ),
-				'category'            => self::CATEGORY,
-				'output_schema'       => self::stats_schema(),
-				'execute_callback'    => [ __CLASS__, 'stats' ],
-				'permission_callback' => [ __CLASS__, 'can_read' ],
-				'meta'                => $meta,
-			]
+				'label'            => __( 'Spam protection summary', 'onsite-spam-guard' ),
+				'description'      => __( 'Summarizes the last 7 days of spam protection: how many submissions were refused, how many monitor mode let through that would otherwise have been refused, and which check refused the most. Refreshed at most every 15 minutes.', 'onsite-spam-guard' ),
+				'category'         => self::CATEGORY,
+				'output_schema'    => self::stats_schema(),
+				'execute_callback' => [ __CLASS__, 'stats' ],
+				'meta'             => $meta,
+			] + $access
 		);
 
 		wp_register_ability(
 			self::RECENT_BLOCKS,
 			[
-				'label'               => __( 'Recent spam blocks', 'onsite-spam-guard' ),
-				'description'         => __( 'Lists the most recent submissions the spam protection refused, or would have refused under monitor mode, newest first: when, on which form, which checks objected, and the reason given. Contains no IP addresses, user agents or submitted text.', 'onsite-spam-guard' ),
-				'category'            => self::CATEGORY,
-				'input_schema'        => self::recent_blocks_input_schema(),
-				'output_schema'       => self::recent_blocks_output_schema(),
-				'execute_callback'    => [ __CLASS__, 'recent_blocks' ],
-				'permission_callback' => [ __CLASS__, 'can_read' ],
-				'meta'                => $meta,
-			]
+				'label'            => __( 'Recent spam blocks', 'onsite-spam-guard' ),
+				'description'      => __( 'Lists the most recent submissions the spam protection refused, or would have refused under monitor mode, newest first: when, on which form, which checks objected, and the reason given. Contains no IP addresses, user agents or submitted text.', 'onsite-spam-guard' ),
+				'category'         => self::CATEGORY,
+				'input_schema'     => self::recent_blocks_input_schema(),
+				'output_schema'    => self::recent_blocks_output_schema(),
+				'execute_callback' => [ __CLASS__, 'recent_blocks' ],
+				'meta'             => $meta,
+			] + $access
 		);
 	}
 

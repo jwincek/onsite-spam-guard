@@ -316,7 +316,11 @@ abilities in the `onsite-spam-guard` category:
 | `onsite-spam-guard/recent-blocks` | `{ limit?: 1–100 (default 20), outcome?: "blocked" \| "monitored" }` | `{ entries: [ { logged_at, outcome, context, guard, guards_matched[], reason } ], total }`, newest first |
 
 Both require `manage_options`, the capability the Spam Logs screen needs, and
-are annotated `readonly`, `idempotent` and not `destructive`. Both set
+are annotated `readonly`, `idempotent` and not `destructive`. On WordPress 7.2
+and later they also declare it through `required_capabilities`, which core
+checks before `permission_callback` and which tools can read without running
+anything. Earlier versions report that argument as a mistake, so it is passed
+only when `WP_Ability` has the property. Both set
 `show_in_rest`, so core serves them at
 `/wp-abilities/v1/abilities/onsite-spam-guard/{stats,recent-blocks}/run`
 (`GET`, since they are read-only; input goes in the `input` query parameter).

@@ -87,9 +87,12 @@ uninstalls the plugin, so use a WordPress you can throw away**, with `WP_DEBUG`
 and `WP_DEBUG_LOG` on.
 
 CI runs it at both ends of the range the plugin claims — WordPress 6.2 on PHP
-8.2 (`Requires at least`, `Requires PHP`) and WordPress 7.1 on PHP 8.4
+8.2 (`Requires at least`, `Requires PHP`) and WordPress 7.2 on PHP 8.4
 (`Tested up to`) — and a step fails if either stops matching the header or
-readme. When one of those moves, move the matrix in `ci.yml` with it.
+readme. When one of those moves, move the matrix in `ci.yml` with it. A third
+job runs WordPress 7.1, the last version with the Abilities API but without
+7.2's `required_capabilities`, so the abilities' older registration path is
+tested too.
 `tests/README.md` lists the variables the script takes.
 
 ### Translation template
@@ -123,7 +126,7 @@ wp plugin check "$PWD/build/onsite-spam-guard" --slug=onsite-spam-guard --ignore
 
 Only `WordPress.DB.DirectDatabaseQuery` warnings are expected (inherent to a
 custom-table plugin); there should be no errors. CI runs the same check against
-WordPress 7.1, including its WordPress-function compatibility check, which
+WordPress 7.2, including its WordPress-function compatibility check, which
 fails on a call to a function newer than `Requires at least` unless a
 `function_exists()` guard in the same file protects it.
 
