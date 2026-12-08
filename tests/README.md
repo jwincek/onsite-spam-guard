@@ -33,11 +33,16 @@ admin screens, the guard pipeline, the abilities, every integration with its
 host plugin absent, and a debug log free of errors from the plugin.
 `smoke/checks.php` holds the assertions for each stage.
 
-CI's `wp-smoke` job runs it at both ends of the claimed range: the declared
-minimum (WordPress 6.2 on PHP 8.2), where the Abilities API does not exist and
-the stage asserts nothing registers or fails; and `Tested up to` (WordPress 7.1
-on PHP 8.4), where both abilities must register, refuse visitors, pass core's
-output-schema validation and carry no personal data.
+CI's `wp-smoke` job runs it at both ends of the claimed range, and between:
+
+- **the declared minimum** (WordPress 6.2 on PHP 8.2), where the Abilities API
+  does not exist and the stage asserts nothing registers or fails;
+- **WordPress 7.1** (PHP 8.3), which has the Abilities API but not 7.2's
+  `required_capabilities` argument, so the abilities must register without
+  it; the log scan fails the run on any "called incorrectly" notice;
+- **`Tested up to`** (WordPress 7.2 on PHP 8.4), where both abilities must
+  register with `manage_options` as their required capability, refuse
+  visitors, pass core's output-schema validation and carry no personal data.
 To run it yourself you need a throwaway WordPress with `WP_DEBUG` and
 `WP_DEBUG_LOG` on — **it uninstalls the plugin, dropping its table and
 options**:

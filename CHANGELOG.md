@@ -8,6 +8,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The user-facing changelog shipped to WordPress.org lives in the
 `== Changelog ==` section of `readme.txt`; keep the two in sync.
 
+## [1.7.4] - 2026-12-08
+
+### Changed
+- Tested up to WordPress 7.2. Checked against 7.2's source: the abilities
+  register and validate as before (7.2 now sanitizes ability input first, so
+  a numeric string `limit` is accepted); the `comment_form` action 1.7.3 uses
+  is unchanged; 7.2's new `note` and `reaction` comment types are created
+  through REST, which does not fire `preprocess_comment`, so editor notes
+  never reach the comment check; and core's new `core/settings-get` ability
+  exposes only settings registered with `show_in_abilities`, which none of
+  this plugin's are.
+- On WordPress 7.2+, both abilities also declare `manage_options` through
+  `required_capabilities`. `permission_callback` stays for 6.9 to 7.1, which
+  report the argument as a mistake (`_doing_it_wrong`), so it is passed only
+  when `WP_Ability` has the property.
+- CI tests WordPress 6.2.16 (was 6.2.15) and 7.2 (was 7.1.4), and runs Plugin
+  Check against 7.2. A third smoke job on 7.1.5 (PHP 8.3) covers the abilities'
+  registration without `required_capabilities`; its log scan fails on any
+  "called incorrectly" notice.
+
+### Fixed
+- The CI step that checks a smoke job's WordPress version against
+  `Requires at least` / `Tested up to` compared `${WP_VERSION%.*}`, which turns
+  `7.2` into `7`: a release without a patch number would have failed it. It now
+  compares major.minor. The new 7.1 job, which claims nothing, skips the step.
+
 ## [1.7.3] - 2026-11-23
 
 ### Fixed
@@ -614,7 +640,8 @@ Initial release.
   their own forms: `simple_spam_shield_check()`,
   `simple_spam_shield_protect_selector()`, and `simple_spam_shield_field_markup()`.
 
-[Unreleased]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.3...HEAD
+[Unreleased]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.4...HEAD
+[1.7.4]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.0...v1.7.1
