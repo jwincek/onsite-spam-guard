@@ -73,6 +73,7 @@ function simple_spam_shield_uninstall_site(): void {
 		'simple_spam_shield_trust_proxy',
 		'simple_spam_shield_token_secret',
 		'simple_spam_shield_db_version',
+		'simple_spam_shield_defaults_seeded',
 		'simple_spam_shield_decisions',
 	];
 

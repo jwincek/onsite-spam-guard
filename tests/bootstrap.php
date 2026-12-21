@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', SIMPLE_SPAM_SHIELD_PLUGIN_ROOT . '/' );
 }
 
+// The plugin's version, read from the main file so a test compares against the
+// real one.
+if ( ! defined( 'SIMPLE_SPAM_SHIELD_VERSION' ) ) {
+	preg_match( "/define\\(\\s*'SIMPLE_SPAM_SHIELD_VERSION',\\s*'([^']+)'/", (string) file_get_contents( SIMPLE_SPAM_SHIELD_PLUGIN_ROOT . '/onsite-spam-guard.php' ), $simple_spam_shield_version );
+	define( 'SIMPLE_SPAM_SHIELD_VERSION', $simple_spam_shield_version[1] ?? '0.0.0' );
+}
+
 // --- In-memory option store ------------------------------------------------
 // WordPress's time constants (wp-includes/default-constants.php).
 foreach ( [ 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400, 'WEEK_IN_SECONDS' => 604800 ] as $simple_spam_shield_constant => $simple_spam_shield_seconds ) {
@@ -148,6 +155,13 @@ if ( ! class_exists( 'Simple_Spam_Shield_Test_WPDB' ) ) {
 		public string $prefix     = 'wp_';
 		public int    $insert_id  = 0;
 		public string $last_error = '';
+
+		/** As core's: the main site's prefix, or the prefix plus "<id>_". */
+		public function get_blog_prefix( $blog_id = null ) {
+			$blog_id = (int) ( $blog_id ?? ( $GLOBALS['simple_spam_shield_test_blog_id'] ?? 1 ) );
+
+			return $blog_id > 1 ? "wp_{$blog_id}_" : 'wp_';
+		}
 
 		public function insert( $table, $data, $format = null ) {
 			$GLOBALS['simple_spam_shield_test_log_rows'][] = $data;
@@ -595,6 +609,55 @@ if ( ! class_exists( 'WP_Error' ) ) {
 if ( ! function_exists( 'is_wp_error' ) ) {
 	function is_wp_error( $thing ) {
 		return $thing instanceof WP_Error;
+	}
+}
+
+// --- Multisite and cron ------------------------------------------------------
+// One network of `sites` (IDs), the current one in `blog_id`. Cron events are
+// kept per site, as WordPress keeps them in each site's options.
+if ( ! function_exists( 'is_multisite' ) ) {
+	function is_multisite() {
+		return ! empty( $GLOBALS['simple_spam_shield_test_multisite'] );
+	}
+}
+if ( ! function_exists( 'wp_is_large_network' ) ) {
+	function wp_is_large_network( $using = 'sites', $network_id = null ) {
+		return ! empty( $GLOBALS['simple_spam_shield_test_large_network'] );
+	}
+}
+if ( ! function_exists( 'get_sites' ) ) {
+	function get_sites( $args = [] ) {
+		return $GLOBALS['simple_spam_shield_test_sites'] ?? [ 1 ];
+	}
+}
+if ( ! function_exists( 'switch_to_blog' ) ) {
+	function switch_to_blog( $new_blog_id, $deprecated = null ) {
+		$GLOBALS['simple_spam_shield_test_blog_stack'][] = $GLOBALS['simple_spam_shield_test_blog_id'] ?? 1;
+		$GLOBALS['simple_spam_shield_test_blog_id']      = (int) $new_blog_id;
+		return true;
+	}
+}
+if ( ! function_exists( 'restore_current_blog' ) ) {
+	function restore_current_blog() {
+		$GLOBALS['simple_spam_shield_test_blog_id'] = array_pop( $GLOBALS['simple_spam_shield_test_blog_stack'] ) ?? 1;
+		return true;
+	}
+}
+if ( ! function_exists( 'wp_next_scheduled' ) ) {
+	function wp_next_scheduled( $hook, $args = [] ) {
+		return $GLOBALS['simple_spam_shield_test_cron'][ $GLOBALS['simple_spam_shield_test_blog_id'] ?? 1 ][ $hook ] ?? false;
+	}
+}
+if ( ! function_exists( 'wp_schedule_event' ) ) {
+	function wp_schedule_event( $timestamp, $recurrence, $hook, $args = [], $wp_error = false ) {
+		$GLOBALS['simple_spam_shield_test_cron'][ $GLOBALS['simple_spam_shield_test_blog_id'] ?? 1 ][ $hook ] = (int) $timestamp;
+		return true;
+	}
+}
+if ( ! function_exists( 'wp_clear_scheduled_hook' ) ) {
+	function wp_clear_scheduled_hook( $hook, $args = [], $wp_error = false ) {
+		unset( $GLOBALS['simple_spam_shield_test_cron'][ $GLOBALS['simple_spam_shield_test_blog_id'] ?? 1 ][ $hook ] );
+		return 1;
 	}
 }
 
