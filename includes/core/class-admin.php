@@ -26,6 +26,7 @@ final class Admin {
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_settings_assets' ] );
 		add_action( 'admin_notices', [ __CLASS__, 'monitor_mode_notice' ] );
 		add_filter( 'site_status_tests', [ Proxy_Diagnostics::class, 'register_site_health_test' ] );
+		At_A_Glance::init();
 		add_filter( 'plugin_action_links_' . plugin_basename( SIMPLE_SPAM_SHIELD_FILE ), [ __CLASS__, 'add_action_links' ] );
 	}
 

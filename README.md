@@ -8,7 +8,7 @@ This plugin follows a **config-driven, layered architecture**, pioneered by [She
 
 ```
 config/                  → JSON definitions (guard rules, default settings)
-includes/core/           → Infrastructure (Config loader, Guard Runner, Database Manager, Decisions, Assets, Admin)
+includes/core/           → Infrastructure (Config loader, Guard Runner, Database Manager, Decisions, Assets, Admin, At a Glance)
 includes/guards/         → Individual spam checks
 includes/integrations/   → Thin hooks into the forms it protects, and the Abilities API
 admin/                   → WP_List_Table for the spam logs admin page
@@ -307,7 +307,7 @@ panel beneath the setting on the Allowlist tab, and a Site Health test.
 | Setting | Forwarded header | Verdict |
 | --- | --- | --- |
 | off | absent | good — reached directly |
-| off | present | recommended — a proxy is in front but unused, so every visitor shares one address |
+| off | present | **critical** with the rate limit on and blocking, recommended otherwise — a proxy is in front but unused, so every visitor shares one address, and with the rate limit one allowance |
 | on | absent | **critical** with an allowlist, recommended without — the server is reachable around the proxy, or there is none |
 | on | fewer entries than hops | recommended — falls back to the connecting address |
 | on | present | good, noting the hop filter when there are more entries than hops |
@@ -315,6 +315,12 @@ panel beneath the setting on the Allowlist tab, and a Site Health test.
 One `assess()` feeds both, so the panel and Site Health never disagree, and
 the hop count comes from `Request::trusted_proxy_hops()`, the same helper
 `Request::ip()` uses. The request inspected is the administrator's own.
+
+An unused proxy is a nuisance for most guards, which then see one sender, but
+with the rate limit on it is lockout-shaped: every visitor draws on one
+allowance, so a single busy window refuses everyone's submissions until it
+passes. That case is critical. A rate limit set to Log only refuses nobody,
+so it stays recommended (`snapshot()`'s `rate_limited`).
 
 ### Monitor mode
 
@@ -409,7 +415,7 @@ add_filter( 'simple_spam_shield_skip_akismet', '__return_false' );
 
 ### Logging
 
-Blocked submissions — and, under monitor mode, ones that would have been blocked — are logged to a custom database table (`wp_simple_spam_shield_spam_logs`) with the time, the deciding guard and every guard that matched, the outcome (`blocked`, `monitored`, or `log_only` when only guards on trial objected), context, reason, content excerpt, IP, and user agent. The **Spam Guard → Spam Logs** admin page provides a paginated, sortable `WP_List_Table` that can be filtered by guard, by context and by outcome, labels monitored rows "Would have blocked" and log-only rows "Logged only (check on trial)", shows a user-agent column, and offers individual and bulk delete. A cached 7-day summary above the list gives the blocked count and most active guard, and separately the counts monitor mode and guards on trial let through. Logging can be disabled from the settings page, and a configurable retention window (default 30 days) prunes old rows daily via WP-Cron.
+Blocked submissions — and, under monitor mode, ones that would have been blocked — are logged to a custom database table (`wp_simple_spam_shield_spam_logs`) with the time, the deciding guard and every guard that matched, the outcome (`blocked`, `monitored`, or `log_only` when only guards on trial objected), context, reason, content excerpt, IP, and user agent. The **Spam Guard → Spam Logs** admin page provides a paginated, sortable `WP_List_Table` that can be filtered by guard, by context and by outcome, labels monitored rows "Would have blocked" and log-only rows "Logged only (check on trial)", shows a user-agent column, and offers individual and bulk delete. A cached 7-day summary above the list gives the blocked count and most active guard, and separately the counts monitor mode and guards on trial let through. The dashboard's **At a Glance** box shows the same week's blocked count, and a second line when monitor mode let anything through, each linking to the Spam Logs filtered to those entries (`Core\At_A_Glance`, for users who can open the log, and only while logging is on). Logging can be disabled from the settings page, and a configurable retention window (default 30 days) prunes old rows daily via WP-Cron.
 
 **Size limit.** The log also keeps at most the newest 50,000 entries
 (`simple_spam_shield_log_max_entries`, on the Logging tab; 0 for no limit;

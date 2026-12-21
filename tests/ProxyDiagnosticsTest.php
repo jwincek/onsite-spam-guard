@@ -26,6 +26,7 @@ final class ProxyDiagnosticsTest extends TestCase {
 				'hops'        => 1,
 				'resolved'    => '10.0.0.1',
 				'allowlisted' => false,
+				'rate_limited' => false,
 			],
 			$overrides
 		);
@@ -51,6 +52,33 @@ final class ProxyDiagnosticsTest extends TestCase {
 	 * this request shows no proxy is adding. With an allowlist, a visitor who
 	 * supplies an allowlisted address skips every guard.
 	 */
+	public function test_off_with_a_forwarded_header_and_the_rate_limit_on_is_critical(): void {
+		$result = Proxy_Diagnostics::assess( $this->snap( [ 'forwarded' => '198.51.100.9', 'entries' => 1, 'rate_limited' => true ] ) );
+
+		$this->assertSame( Proxy_Diagnostics::CRITICAL, $result['status'] );
+		$this->assertStringContainsString( 'rate limit', $result['label'] );
+		$this->assertStringContainsString( 'turn the rate limit off', $result['description'] );
+	}
+
+	public function test_the_rate_limit_alone_does_not_change_a_direct_connection(): void {
+		$this->assertSame( Proxy_Diagnostics::GOOD, Proxy_Diagnostics::assess( $this->snap( [ 'rate_limited' => true ] ) )['status'] );
+	}
+
+	public function test_the_rate_limit_alone_does_not_change_a_proxy_that_is_trusted(): void {
+		$result = Proxy_Diagnostics::assess( $this->snap( [ 'trust_proxy' => true, 'forwarded' => '198.51.100.9', 'entries' => 1, 'rate_limited' => true ] ) );
+		$this->assertSame( Proxy_Diagnostics::GOOD, $result['status'] );
+	}
+
+	public function test_the_snapshot_counts_the_rate_limit_only_while_it_blocks(): void {
+		$this->assertFalse( Proxy_Diagnostics::snapshot()['rate_limited'], 'off by default' );
+
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_rate_limit_enabled'] = true;
+		$this->assertTrue( Proxy_Diagnostics::snapshot()['rate_limited'], 'on and blocking' );
+
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_rate_limit_log_only'] = true;
+		$this->assertFalse( Proxy_Diagnostics::snapshot()['rate_limited'], 'on, but only logging' );
+	}
+
 	public function test_on_with_no_forwarded_header_and_an_allowlist_is_critical(): void {
 		$result = Proxy_Diagnostics::assess( $this->snap( [ 'trust_proxy' => true, 'allowlisted' => true ] ) );
 

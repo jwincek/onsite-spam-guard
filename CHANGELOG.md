@@ -10,7 +10,22 @@ The user-facing changelog shipped to WordPress.org lives in the
 
 ## [Unreleased]
 
+### Added
+- The dashboard's **At a Glance** box shows how many submissions were blocked
+  as spam this week, linked to the Spam Logs filtered to them (#60). When
+  monitor mode let anything through, a second line says how many, linked to
+  those entries. Only real blocks are counted as blocked; entries only checks
+  on trial objected to are left to the Guards tab. It reads the cached 7-day
+  summary, is shown to users who can open the log, and is hidden while
+  logging is off, when its count would be a confident zero.
+
 ### Changed
+- The proxy check in Site Health and on the Allowlist tab is **critical**,
+  not recommended, when a forwarded header shows a proxy the plugin is not
+  using and the rate limit is on (#61). Every visitor then appears to come
+  from the proxy and draws on one allowance, so a single busy window can
+  refuse everyone's submissions. A rate limit set to Log only refuses nobody
+  and leaves the verdict at recommended.
 - Checks run before Akismet, so a submission this plugin refuses no longer
   costs an Akismet check or sends the submission to Akismet (#89). Contact
   Form 7 and Jetpack forms are checked at priority 5, ahead of their own
@@ -58,6 +73,8 @@ The user-facing changelog shipped to WordPress.org lives in the
   a comment monitor mode lets through.
 - The unit-test stubs add `did_action()` (counting each `do_action()`) and
   `get_post_type()`.
+- The smoke test's admin stage checks the proxy verdict with the rate limit
+  blocking, logging only and off, and the At a Glance line.
 - A smoke stage stands in WooCommerce's `woocommerce_init` and `product` post
   type and checks reviews through `wp_new_comment()`: logged as `woo_review`,
   monitored on their own, unchecked with review protection off, and checked
