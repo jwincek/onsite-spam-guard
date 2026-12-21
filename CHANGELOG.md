@@ -25,11 +25,24 @@ The user-facing changelog shipped to WordPress.org lives in the
   guards objected, for integrations that record it against what they save.
 - Uninstall also removes the verdicts and decisions stored on responses, and
   the totals.
+- A limit on the spam log's size (#72): it keeps the newest 50,000 entries by
+  default, adjustable under Logging → "Keep at most" (0 for no limit) or with
+  the `simple_spam_shield_log_max_entries` filter. The daily purge enforces
+  it, and so does about one insert in a hundred, so a flood of refused
+  submissions can't outgrow it between purges.
+- When entries inside the last week have been deleted, by the limit or by a
+  retention window shorter than a week, the Spam Logs summary counts from
+  when the log is complete ("Blocked since …") and says why, rather than
+  undercounting during exactly the floods the limit is for. The monitored-form
+  review says so too, and the `onsite-spam-guard/stats` ability reports it as
+  `complete_since`.
 
 ### Internal
 - The smoke test stands in for Jetpack's post type and spam status to run
   verdicts, decisions and the monitored review's queries on real WordPress,
-  and checks uninstall leaves none of that meta behind.
+  and checks uninstall leaves none of that meta behind. A new stage fills the
+  log past a small limit and checks what is kept and what the Spam Logs
+  screen says.
 - `AGENTS.md` for coding agents, listing what CONTRIBUTING.md and
   tests/README.md leave easy to get wrong, and a `CLAUDE.md` that loads it.
   Both are left out of the plugin package.

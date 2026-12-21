@@ -173,15 +173,18 @@ final class Abilities_API {
 	 * keys are internal; these are the public ones.
 	 *
 	 * @param array<string, mixed> $stats As returned by get_stats().
-	 * @return array{days:int,blocked:int,monitored:int,top_guard:string,top_guard_blocked:int}
+	 * @return array{days:int,blocked:int,monitored:int,top_guard:string,top_guard_blocked:int,complete_since:string}
 	 */
 	public static function summary( array $stats ): array {
+		$complete_since = (int) ( $stats['complete_since'] ?? 0 );
+
 		return [
 			'days'              => 7,
 			'blocked'           => (int) ( $stats['week_total'] ?? 0 ),
 			'monitored'         => (int) ( $stats['week_monitored'] ?? 0 ),
 			'top_guard'         => (string) ( $stats['top_guard'] ?? '' ),
 			'top_guard_blocked' => (int) ( $stats['top_count'] ?? 0 ),
+			'complete_since'    => $complete_since > 0 ? gmdate( 'c', $complete_since ) : '',
 		];
 	}
 
@@ -247,8 +250,12 @@ final class Abilities_API {
 					'minimum'     => 0,
 					'description' => __( 'How many submissions that check refused.', 'onsite-spam-guard' ),
 				],
+				'complete_since'    => [
+					'type'        => 'string',
+					'description' => __( 'Empty when the counts cover the whole period. Otherwise when they begin (ISO 8601, UTC): entries logged earlier in the period were deleted by the log\'s size limit or retention setting.', 'onsite-spam-guard' ),
+				],
 			],
-			'required'             => [ 'days', 'blocked', 'monitored', 'top_guard', 'top_guard_blocked' ],
+			'required'             => [ 'days', 'blocked', 'monitored', 'top_guard', 'top_guard_blocked', 'complete_since' ],
 			'additionalProperties' => false,
 		];
 	}

@@ -20,6 +20,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // --- In-memory option store ------------------------------------------------
+// WordPress's time constants (wp-includes/default-constants.php).
+foreach ( [ 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400, 'WEEK_IN_SECONDS' => 604800 ] as $simple_spam_shield_constant => $simple_spam_shield_seconds ) {
+	if ( ! defined( $simple_spam_shield_constant ) ) {
+		define( $simple_spam_shield_constant, $simple_spam_shield_seconds );
+	}
+}
+
 $GLOBALS['simple_spam_shield_test_options'] = [];
 
 if ( ! function_exists( 'get_option' ) ) {
@@ -162,12 +169,32 @@ if ( ! class_exists( 'Simple_Spam_Shield_Test_WPDB' ) ) {
 		public function get_var( $query = null ) {
 			return $GLOBALS['simple_spam_shield_test_var'] ?? null;
 		}
+
+		public function get_row( $query = null, $output = null, $y = 0 ) {
+			return $GLOBALS['simple_spam_shield_test_row'] ?? null;
+		}
+
+		public function query( $query ) {
+			$GLOBALS['simple_spam_shield_test_executed'][] = $query;
+
+			return $GLOBALS['simple_spam_shield_test_affected'] ?? 0;
+		}
 	}
 }
 
 $GLOBALS['simple_spam_shield_test_log_rows'] = [];
 $GLOBALS['simple_spam_shield_test_queries']  = [];
+$GLOBALS['simple_spam_shield_test_executed'] = [];
 $GLOBALS['wpdb']                             = new Simple_Spam_Shield_Test_WPDB();
+
+// wp_rand() answers from `rand`, a value a test sets, so code that acts on a
+// random draw can be tested both ways. Unset, it returns the maximum, which
+// never matches a "1 in N" draw.
+if ( ! function_exists( 'wp_rand' ) ) {
+	function wp_rand( $min = null, $max = null ) {
+		return $GLOBALS['simple_spam_shield_test_rand'] ?? (int) $max;
+	}
+}
 
 if ( ! function_exists( 'user_can' ) ) {
 	function user_can( $user, $capability, ...$args ) {

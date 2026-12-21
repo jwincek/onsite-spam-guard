@@ -335,6 +335,25 @@ submissions; this applies it more broadly, and without the Akismet dependency Je
 
 Blocked submissions — and, under monitor mode, ones that would have been blocked — are logged to a custom database table (`wp_simple_spam_shield_spam_logs`) with the time, the deciding guard and every guard that matched, the outcome (`blocked` or `monitored`), context, reason, content excerpt, IP, and user agent. The **Spam Guard → Spam Logs** admin page provides a paginated, sortable `WP_List_Table` that can be filtered by guard, by context and by outcome, labels monitored rows "Would have blocked", shows a user-agent column, and offers individual and bulk delete. A cached 7-day summary above the list gives the blocked count and most active guard, and separately the count monitor mode let through. Logging can be disabled from the settings page, and a configurable retention window (default 30 days) prunes old rows daily via WP-Cron.
 
+**Size limit.** The log also keeps at most the newest 50,000 entries
+(`simple_spam_shield_log_max_entries`, on the Logging tab; 0 for no limit;
+filterable with `simple_spam_shield_log_max_entries`). Retention alone bounds
+the log by age, not size, so a sustained flood of refused submissions could
+grow it for the whole window. `Database_Manager::trim_to_cap()` deletes every
+entry at or below the newest one past the limit; the daily purge runs it, and
+so does one insert in about a hundred (a random draw, not `insert_id`
+arithmetic, which a database replicating with an auto-increment step above 1
+may never satisfy), so a flood can't outrun a once-a-day purge.
+
+Deleting entries from inside the last week would make the 7-day summary
+undercount exactly when the numbers are largest, so the time of the newest
+deleted entry is kept in `simple_spam_shield_log_capped_through`. While it is
+inside the week, `get_stats()` counts from it and reports
+`complete_since`/`partial`; the Spam Logs screen then says "Blocked since …"
+and why, as it does for a retention window shorter than a week. The
+monitored-form review notes when the limit deleted entries during its spell,
+and the stats ability returns `complete_since`. Clearing the log resets it.
+
 ### Abilities (WordPress 6.9+)
 
 The log is readable through WordPress's Abilities API as two read-only

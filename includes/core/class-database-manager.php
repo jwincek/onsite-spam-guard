@@ -25,6 +25,18 @@ final class Database_Manager {
 	public const OUTCOME_MONITORED = 'monitored';
 	private const STATS_KEY        = 'simple_spam_shield_stats';
 
+	/** Option: the most entries the log keeps (0 = no limit). */
+	public const MAX_ENTRIES_KEY = 'simple_spam_shield_log_max_entries';
+
+	/** The limit when the option has never been saved. */
+	public const DEFAULT_MAX_ENTRIES = 50000;
+
+	/** Option: when the newest entry the limit removed was logged (Unix time). */
+	public const CAPPED_THROUGH_KEY = 'simple_spam_shield_log_capped_through';
+
+	/** On average, one insert in this many also enforces the limit. */
+	private const TRIM_EVERY = 100;
+
 	/**
 	 * Get the full table name with prefix.
 	 */
@@ -100,7 +112,90 @@ final class Database_Manager {
 
 		$inserted = $wpdb->insert( self::table_name(), $data, array_fill( 0, count( $data ), '%s' ) );
 
-		return $inserted ? (int) $wpdb->insert_id : false;
+		if ( ! $inserted ) {
+			return false;
+		}
+
+		$id = (int) $wpdb->insert_id;
+
+		// A flood must not outrun the daily purge, so inserts enforce the
+		// limit too: on average one in TRIM_EVERY, chosen at random rather
+		// than by ID, since a database replicating with an auto-increment
+		// step above 1 may never hand out an ID divisible by TRIM_EVERY.
+		if ( 1 === wp_rand( 1, self::TRIM_EVERY ) ) {
+			self::trim_to_cap();
+		}
+
+		return $id;
+	}
+
+	/**
+	 * The most entries the log keeps; 0 for no limit.
+	 */
+	public static function max_entries(): int {
+		$max = (int) get_option( self::MAX_ENTRIES_KEY, self::DEFAULT_MAX_ENTRIES );
+
+		/**
+		 * Filters the most entries the spam log keeps.
+		 *
+		 * The newest entries are kept. Return 0 for no limit.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param int $max The limit from the Logging tab (default 50,000).
+		 */
+		/** @var mixed $filtered Whatever the filter returned; it is another plugin's code. */
+		$filtered = apply_filters( 'simple_spam_shield_log_max_entries', $max );
+
+		return max( 0, is_numeric( $filtered ) ? (int) $filtered : $max );
+	}
+
+	/**
+	 * Delete the oldest entries beyond the limit.
+	 *
+	 * Remembers when the newest removed entry was logged, so the summaries
+	 * can say their counts start there rather than undercount silently.
+	 *
+	 * @return int Number of entries deleted.
+	 */
+	public static function trim_to_cap(): int {
+		$max = self::max_entries();
+		if ( 0 === $max ) {
+			return 0;
+		}
+
+		global $wpdb;
+		$table = self::table_name();
+
+		// The newest entry past the limit. IDs grow with time, so everything
+		// at or below it is older than the entries kept.
+		$cutoff = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT id, blocked_at FROM {$table} ORDER BY id DESC LIMIT 1 OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL
+				$max
+			)
+		);
+
+		if ( ! $cutoff ) {
+			return 0;
+		}
+
+		$deleted = (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$table} WHERE id <= %d", // phpcs:ignore WordPress.DB.PreparedSQL
+				(int) $cutoff->id
+			)
+		);
+
+		// blocked_at is stored in UTC (current_time( 'mysql', true )).
+		$time = strtotime( (string) $cutoff->blocked_at . ' UTC' );
+		if ( false !== $time && $time > (int) get_option( self::CAPPED_THROUGH_KEY, 0 ) ) {
+			update_option( self::CAPPED_THROUGH_KEY, $time, false );
+		}
+
+		self::flush_stats();
+
+		return $deleted;
 	}
 
 	/**
@@ -221,17 +316,38 @@ final class Database_Manager {
 	/**
 	 * Get cached blocked-submission stats for the last 7 days.
 	 *
-	 * @return array{week_total:int,week_monitored:int,top_guard:string,top_count:int}
+	 * The counts cover the whole week unless entries inside it were removed,
+	 * by the size limit or by a retention window shorter than a week. Then
+	 * `complete_since` is when the complete counts begin, and `partial` says
+	 * why: 'cap' or 'retention'. Otherwise they are 0 and ''.
+	 *
+	 * @return array{week_total:int,week_monitored:int,top_guard:string,top_count:int,complete_since:int,partial:string}
 	 */
 	public static function get_stats(): array {
 		$cached = get_transient( self::STATS_KEY );
-		if ( is_array( $cached ) ) {
+		if ( is_array( $cached ) && isset( $cached['partial'] ) ) {
 			return $cached;
 		}
 
 		global $wpdb;
 		$table = self::table_name();
-		$since = gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS );
+
+		$from    = time() - WEEK_IN_SECONDS;
+		$partial = '';
+
+		$capped = (int) get_option( self::CAPPED_THROUGH_KEY, 0 );
+		if ( $capped > $from ) {
+			$from    = $capped;
+			$partial = 'cap';
+		}
+
+		$days = (int) get_option( 'simple_spam_shield_log_retention_days', 30 );
+		if ( $days > 0 && time() - $days * DAY_IN_SECONDS > $from ) {
+			$from    = time() - $days * DAY_IN_SECONDS;
+			$partial = 'retention';
+		}
+
+		$since = gmdate( 'Y-m-d H:i:s', $from );
 
 		// Only real blocks count as blocked. A submission let through under
 		// monitor mode is reported separately, so the headline figure never
@@ -265,6 +381,8 @@ final class Database_Manager {
 			'week_monitored' => $week_monitored,
 			'top_guard'      => $top->guard ?? '',
 			'top_count'      => isset( $top->hits ) ? (int) $top->hits : 0,
+			'complete_since' => '' === $partial ? 0 : $from,
+			'partial'        => $partial,
 		];
 
 		set_transient( self::STATS_KEY, $stats, 15 * MINUTE_IN_SECONDS );
@@ -395,6 +513,8 @@ final class Database_Manager {
 	public static function delete_all(): bool {
 		global $wpdb;
 		$result = false !== $wpdb->query( 'TRUNCATE TABLE ' . self::table_name() ); // phpcs:ignore WordPress.DB.PreparedSQL
+		// An empty log is complete again.
+		delete_option( self::CAPPED_THROUGH_KEY );
 		self::flush_stats();
 		return $result;
 	}

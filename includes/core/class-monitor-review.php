@@ -202,6 +202,12 @@ final class Monitor_Review {
 			);
 		}
 
+		// The size limit deleted entries logged during this spell, so the
+		// count above is short by however many of them were monitored.
+		if ( $summary['logging'] && (int) get_option( Database_Manager::CAPPED_THROUGH_KEY, 0 ) > (int) $summary['since'] ) {
+			$parts[] = esc_html__( 'The log reached its size limit during this time and deleted older entries, so the real number may be higher.', 'onsite-spam-guard' );
+		}
+
 		// For a form whose responses are saved, the owner's own verdict on the
 		// ones it let through is the best guide to whether enforcing is safe.
 		$decided = Decisions::monitored( $context, $summary['since'] );
