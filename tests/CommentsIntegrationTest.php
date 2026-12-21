@@ -38,8 +38,28 @@ final class CommentsIntegrationTest extends TestCase {
 		$_SERVER['REMOTE_ADDR']                        = '198.51.100.23';
 		$_POST                                         = [];
 
-		// Reset the integration's per-request "flagged" state.
-		( new ReflectionProperty( Comments::class, 'flagged' ) )->setValue( null, false );
+		// Reset the integration's own state. Not the "flagged" flag: a check
+		// must reset that itself, because one request can create several
+		// comments (test_a_flag_belongs_to_one_comment).
+		( new ReflectionProperty( Comments::class, 'akismet_removed_at' ) )->setValue( null, null );
+		$GLOBALS['simple_spam_shield_test_filters'] = [];
+	}
+
+	private const AKISMET = [ 'Akismet', 'auto_check_comment' ];
+
+	/** Akismet registers its comment check at priority 1. */
+	private function with_akismet( int $priority = 1 ): void {
+		add_filter( 'preprocess_comment', self::AKISMET, $priority );
+	}
+
+	private function spam_commentdata(): array {
+		$_POST['simple_spam_shield_website_url'] = 'http://bot.example';
+		return $this->commentdata();
+	}
+
+	private function clean_commentdata(): array {
+		$_POST = [ 'simple_spam_shield_form_loaded' => $this->valid_token() ];
+		return $this->commentdata();
 	}
 
 	private function valid_token(): string {
@@ -53,6 +73,82 @@ final class CommentsIntegrationTest extends TestCase {
 			'comment_author'       => 'Alice',
 			'comment_author_email' => 'alice@example.com',
 		];
+	}
+
+	// --- Akismet (#89) and per-comment state --------------------------------
+
+	public function test_comments_are_checked_ahead_of_akismet(): void {
+		Comments::init();
+		$this->assertSame( 0, has_filter( 'preprocess_comment', [ Comments::class, 'check_comment' ] ) );
+	}
+
+	public function test_a_flag_belongs_to_one_comment(): void {
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertSame( 'spam', Comments::maybe_mark_spam( 0, [] ) );
+
+		Comments::check_comment( $this->clean_commentdata() );
+		$this->assertSame( 1, Comments::maybe_mark_spam( 1, [] ), 'a later comment in the same request is not spam because an earlier one was' );
+	}
+
+	public function test_a_moderators_comment_after_a_flagged_one_is_not_spam(): void {
+		Comments::check_comment( $this->spam_commentdata() );
+		$GLOBALS['simple_spam_shield_test_caps'] = [ 'moderate_comments' => true ];
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertSame( 1, Comments::maybe_mark_spam( 1, [] ) );
+	}
+
+	public function test_a_flagged_comment_skips_akismet(): void {
+		$this->with_akismet();
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertFalse( has_filter( 'preprocess_comment', self::AKISMET ) );
+	}
+
+	public function test_akismet_is_back_for_the_next_comment(): void {
+		$this->with_akismet();
+		Comments::check_comment( $this->spam_commentdata() );
+		Comments::check_comment( $this->clean_commentdata() );
+		$this->assertSame( 1, has_filter( 'preprocess_comment', self::AKISMET ), 'restored at the priority it was removed from' );
+	}
+
+	public function test_akismet_is_back_even_when_the_next_comment_skips_the_checks(): void {
+		$this->with_akismet();
+		Comments::check_comment( $this->spam_commentdata() );
+		$GLOBALS['simple_spam_shield_test_caps'] = [ 'moderate_comments' => true ];
+		Comments::check_comment( $this->commentdata() );
+		$this->assertSame( 1, has_filter( 'preprocess_comment', self::AKISMET ) );
+	}
+
+	public function test_a_comment_let_through_still_reaches_akismet(): void {
+		$this->with_akismet();
+		Comments::check_comment( $this->clean_commentdata() );
+		$this->assertSame( 1, has_filter( 'preprocess_comment', self::AKISMET ) );
+	}
+
+	public function test_a_monitored_comment_still_reaches_akismet(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_monitor_mode'] = true;
+		$this->with_akismet();
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertSame( 1, has_filter( 'preprocess_comment', self::AKISMET ) );
+	}
+
+	public function test_a_site_can_keep_akismet_checking_every_comment(): void {
+		add_filter( 'simple_spam_shield_skip_akismet', static fn() => false );
+		$this->with_akismet();
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertSame( 1, has_filter( 'preprocess_comment', self::AKISMET ) );
+	}
+
+	public function test_an_akismet_check_that_runs_first_is_left_alone(): void {
+		// At priority 0 or below it would run anyway: WordPress runs a
+		// priority from a copy of its callbacks.
+		$this->with_akismet( 0 );
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertSame( 0, has_filter( 'preprocess_comment', self::AKISMET ) );
+	}
+
+	public function test_nothing_is_removed_without_akismet(): void {
+		Comments::check_comment( $this->spam_commentdata() );
+		$this->assertNull( ( new ReflectionProperty( Comments::class, 'akismet_removed_at' ) )->getValue() );
 	}
 
 	public function test_clean_submission_is_not_routed_to_spam(): void {

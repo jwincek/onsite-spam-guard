@@ -319,6 +319,18 @@ final class ContactForm7IntegrationTest extends TestCase {
 		$this->assertFalse( Contact_Form_7::check( false, new stdClass() ) );
 	}
 
+	public function test_forms_are_checked_ahead_of_contact_form_7s_own_checks(): void {
+		// init() registers only when Contact Form 7 is loaded. Nothing else
+		// in the unit tests reads the constant.
+		if ( ! defined( 'WPCF7_VERSION' ) ) {
+			define( 'WPCF7_VERSION', '6.2.6' );
+		}
+		Contact_Form_7::init();
+		// Ahead of Stripe (6), reCAPTCHA and Turnstile (9), Akismet and the
+		// disallowed list (10) (#89).
+		$this->assertSame( 5, has_filter( 'wpcf7_spam', [ Contact_Form_7::class, 'check' ] ) );
+	}
+
 	public function test_the_context_and_selector_are_registered(): void {
 		$this->assertArrayHasKey( 'contact_form_7', Contact_Form_7::register_context( [] ) );
 		$this->assertContains( '.wpcf7-form', Contact_Form_7::add_selector( [] ) );

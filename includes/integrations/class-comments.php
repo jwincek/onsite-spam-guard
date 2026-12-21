@@ -19,11 +19,26 @@ use Simple_Spam_Shield\Core\Guard_Runner;
 final class Comments {
 
 	/**
-	 * Whether the current submission was flagged by a guard.
+	 * Akismet's comment check, which this integration stops for a comment it
+	 * has already sent to the spam queue. See skip_akismet().
+	 */
+	private const AKISMET_CHECK = [ 'Akismet', 'auto_check_comment' ];
+
+	/**
+	 * Whether the comment being checked was flagged by a guard. Reset at the
+	 * start of every check: one request can create several comments.
 	 *
 	 * @var bool
 	 */
 	private static bool $flagged = false;
+
+	/**
+	 * The priority Akismet's check was removed from, so the next check can
+	 * put it back; null when it was not removed.
+	 *
+	 * @var int|null
+	 */
+	private static ?int $akismet_removed_at = null;
 
 	/**
 	 * Register hooks.
@@ -34,7 +49,9 @@ final class Comments {
 		}
 
 		add_action( 'comment_form', [ __CLASS__, 'render_fields' ] );
-		add_filter( 'preprocess_comment', [ __CLASS__, 'check_comment' ], 1 );
+		// Priority 0, ahead of Akismet's check at 1, so that check can be
+		// skipped for a comment flagged here (see skip_akismet()).
+		add_filter( 'preprocess_comment', [ __CLASS__, 'check_comment' ], 0 );
 		add_filter( 'pre_comment_approved', [ __CLASS__, 'maybe_mark_spam' ], 99, 2 );
 	}
 
@@ -67,6 +84,12 @@ final class Comments {
 	 * @return array Unmodified data if checks pass.
 	 */
 	public static function check_comment( array $commentdata ): array {
+		// A flag, and Akismet's removal, belong to one comment. Until 1.9.0
+		// the flag was never reset, so every later comment created in the
+		// same request (an import, say) went to the spam queue too.
+		self::$flagged = false;
+		self::restore_akismet();
+
 		// Skip logged-in users with moderate_comments capability.
 		if ( current_user_can( 'moderate_comments' ) ) {
 			return $commentdata;
@@ -94,9 +117,68 @@ final class Comments {
 			// so a false positive can be recovered by a moderator instead of
 			// being lost. The status is applied via pre_comment_approved.
 			self::$flagged = true;
+			self::skip_akismet();
 		}
 
 		return $commentdata;
+	}
+
+	/**
+	 * Stop Akismet checking a comment this plugin has sent to the spam queue.
+	 *
+	 * Akismet checks every comment on preprocess_comment, at priority 1,
+	 * whatever an earlier check decided; it skips only a comment that matches
+	 * WordPress's Disallowed Comment Keys, and has no filter for skipping one.
+	 * A comment flagged here is spam either way, so asking Akismet costs a
+	 * check, which its plans are priced by, and sends a bot's submission to
+	 * a third party for nothing.
+	 *
+	 * WordPress runs each priority from a copy of its callbacks, so a callback
+	 * removed while its own priority runs still runs. That is why this
+	 * integration checks at priority 0, and why an Akismet check at 0 or below
+	 * is left alone. Without its check Akismet records nothing about the
+	 * comment; its "Check for spam" button can still check it later. A comment
+	 * this plugin only monitors, or let through, still reaches Akismet.
+	 */
+	private static function skip_akismet(): void {
+		$priority = has_filter( 'preprocess_comment', self::AKISMET_CHECK );
+
+		if ( false === $priority || $priority <= 0 ) {
+			return;
+		}
+
+		/**
+		 * Filters whether Akismet skips a comment this plugin has sent to spam.
+		 *
+		 * Return false to have Akismet check every comment, as it did before
+		 * 1.9.0, for example to keep its comment history complete.
+		 *
+		 * @since 1.9.0
+		 *
+		 * @param bool $skip Whether to skip Akismet's check. Default true.
+		 */
+		if ( ! (bool) apply_filters( 'simple_spam_shield_skip_akismet', true ) ) {
+			return;
+		}
+
+		if ( remove_filter( 'preprocess_comment', self::AKISMET_CHECK, $priority ) ) {
+			self::$akismet_removed_at = (int) $priority;
+		}
+	}
+
+	/**
+	 * Put back Akismet's check, if the previous comment removed it.
+	 *
+	 * Called at the start of every check. Added while this integration's
+	 * priority runs, it still runs at its own priority for this comment.
+	 */
+	private static function restore_akismet(): void {
+		if ( null === self::$akismet_removed_at ) {
+			return;
+		}
+
+		add_filter( 'preprocess_comment', self::AKISMET_CHECK, self::$akismet_removed_at );
+		self::$akismet_removed_at = null;
 	}
 
 	/**

@@ -10,6 +10,42 @@ The user-facing changelog shipped to WordPress.org lives in the
 
 ## [Unreleased]
 
+### Changed
+- Checks run before Akismet, so a submission this plugin refuses no longer
+  costs an Akismet check or sends the submission to Akismet (#89). Contact
+  Form 7 and Jetpack forms are checked at priority 5, ahead of their own
+  checks: Contact Form 7's Stripe (6), reCAPTCHA and Turnstile (9), and
+  Akismet and disallowed list (10); Jetpack's blocklist and Akismet (10).
+  Each of those returns early for a submission already marked spam. Contact
+  Form 7's ran last before, so every refused submission still went to
+  Akismet; Jetpack's order depended on which plugin registered first.
+  Comments and WooCommerce reviews are checked at priority 0, ahead of
+  Akismet's check at 1. Akismet checks every comment whatever an earlier
+  check decided, so for a comment sent to the spam queue its
+  `preprocess_comment` callback is removed for that comment and put back
+  before the next. Return false from the new
+  `simple_spam_shield_skip_akismet` filter to keep Akismet checking every
+  comment. Whatever this plugin lets through, monitored, logged only or
+  allowlisted, still reaches Akismet.
+
+### Fixed
+- After one comment was sent to the spam queue, every later comment created
+  in the same request was too: the flag behind it was never reset. An import,
+  or anything else calling `wp_new_comment()` more than once, sent genuine
+  comments to spam. Reproduced on real WordPress by the new smoke stage.
+- `Jetpack_Forms::check_form()` took its status as `bool`, but Jetpack's
+  Akismet check returns a `WP_Error` to discard a submission; had it run
+  first, the next filter would have fatally rejected it. The status is now
+  `mixed` and passed through.
+
+### Internal
+- The unit-test stubs record each filter's priority and add `has_filter()` and
+  `remove_filter()`.
+- A smoke stage installs the real Akismet, answers its requests locally, and
+  counts its comment checks: none for a comment this plugin refuses, one for a
+  genuine comment straight after it, one with the opt-out filter, and one for
+  a comment monitor mode lets through.
+
 ## [1.8.0] - 2026-12-21
 
 ### Added

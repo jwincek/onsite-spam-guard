@@ -71,7 +71,8 @@ directly. Reset the ones a test uses in `setUp()`:
 | `caps` | `current_user_can()` for the current user |
 | `user_caps`, `users`, `user_id` | `user_can()`, `get_userdata()`, `get_current_user_id()`, and `is_user_logged_in()` (a user ID above 0) |
 | `home_url` | `home_url()`; unset, the site is `https://site.test` |
-| `filters`, `actions` | `add_filter()` / `apply_filters()` and `add_action()` / `do_action()`: callbacks are recorded and run |
+| `filters`, `actions` | `add_filter()` / `apply_filters()` and `add_action()` / `do_action()`: callbacks are recorded and run, in the order added |
+| `priorities` | each filter's priority, for `has_filter()` (the priority, or false) and `remove_filter()` (removes it only at that priority), as WordPress's do |
 | `doing_it_wrong` | each `_doing_it_wrong()` call, so a test can assert one was raised |
 | `log_rows` | rows passed to `$wpdb->insert()` |
 | `queries`, `results`, `var`, `row`, `col` | `$wpdb->prepare()` records each query with its arguments; `get_results()`, `get_var()`, `get_row()` and `get_col()` return whatever a test put in `results`, `var`, `row` and `col` |

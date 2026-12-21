@@ -326,12 +326,58 @@ if ( ! function_exists( 'esc_attr' ) ) {
 }
 
 // --- In-memory filter registry ---------------------------------------------
-$GLOBALS['simple_spam_shield_test_filters'] = [];
+// Callbacks in registration order (apply_filters ignores priority). Each
+// one's priority is kept apart, by hook and callback, for has_filter(); a
+// test that resets the callbacks leaves stale priorities that nothing reads.
+$GLOBALS['simple_spam_shield_test_filters']    = [];
+$GLOBALS['simple_spam_shield_test_priorities'] = [];
 
+if ( ! function_exists( 'simple_spam_shield_test_callback_id' ) ) {
+	function simple_spam_shield_test_callback_id( $callback ): string {
+		if ( is_string( $callback ) ) {
+			return $callback;
+		}
+		if ( is_array( $callback ) ) {
+			return ( is_object( $callback[0] ) ? spl_object_hash( $callback[0] ) : $callback[0] ) . '::' . $callback[1];
+		}
+		return spl_object_hash( $callback );
+	}
+}
 if ( ! function_exists( 'add_filter' ) ) {
 	function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
 		$GLOBALS['simple_spam_shield_test_filters'][ $hook ][] = $callback;
+		$GLOBALS['simple_spam_shield_test_priorities'][ $hook ][ simple_spam_shield_test_callback_id( $callback ) ] = $priority;
 		return true;
+	}
+}
+if ( ! function_exists( 'has_filter' ) ) {
+	// As WordPress: the callback's priority, or false when it isn't hooked.
+	function has_filter( $hook, $callback = false ) {
+		$id = simple_spam_shield_test_callback_id( $callback );
+		foreach ( $GLOBALS['simple_spam_shield_test_filters'][ $hook ] ?? [] as $registered ) {
+			if ( simple_spam_shield_test_callback_id( $registered ) === $id ) {
+				return $GLOBALS['simple_spam_shield_test_priorities'][ $hook ][ $id ] ?? 10;
+			}
+		}
+		return false;
+	}
+}
+if ( ! function_exists( 'remove_filter' ) ) {
+	// As WordPress: removes the callback only at the priority given.
+	function remove_filter( $hook, $callback, $priority = 10 ) {
+		$id = simple_spam_shield_test_callback_id( $callback );
+		if ( ( $GLOBALS['simple_spam_shield_test_priorities'][ $hook ][ $id ] ?? null ) !== $priority ) {
+			return false;
+		}
+		$before = count( $GLOBALS['simple_spam_shield_test_filters'][ $hook ] ?? [] );
+		$GLOBALS['simple_spam_shield_test_filters'][ $hook ] = array_values(
+			array_filter(
+				$GLOBALS['simple_spam_shield_test_filters'][ $hook ] ?? [],
+				static fn( $registered ) => simple_spam_shield_test_callback_id( $registered ) !== $id
+			)
+		);
+		unset( $GLOBALS['simple_spam_shield_test_priorities'][ $hook ][ $id ] );
+		return count( $GLOBALS['simple_spam_shield_test_filters'][ $hook ] ) < $before;
 	}
 }
 if ( ! function_exists( 'apply_filters' ) ) {

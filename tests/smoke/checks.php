@@ -22,6 +22,7 @@ use Simple_Spam_Shield\Core\Monitor_Review;
 use Simple_Spam_Shield\Core\Proxy_Diagnostics;
 use Simple_Spam_Shield\Core\Request;
 use Simple_Spam_Shield\Guards\Honeypot;
+use Simple_Spam_Shield\Integrations\Comments;
 use Simple_Spam_Shield\Integrations\Jetpack_Forms;
 
 $mode     = $args[0] ?? '';
@@ -445,6 +446,114 @@ switch ( $mode ) {
 		Database_Manager::delete_all();
 		$check( false === get_option( Database_Manager::CAPPED_THROUGH_KEY ) && '' === Database_Manager::get_stats()['partial'], 'clearing the log makes the summary complete again' );
 		delete_option( Database_Manager::MAX_ENTRIES_KEY );
+		break;
+
+	/*
+	 * Alongside the real Akismet (#89), whose requests are answered here so
+	 * nothing leaves the machine. A comment this plugin refuses never reaches
+	 * it; one it lets through does, even straight after a refused one in the
+	 * same request. Comments go through wp_new_comment(), as a submitted
+	 * comment form's do.
+	 */
+	case 'akismet':
+		global $wpdb;
+		$requests = [];
+		add_filter(
+			'pre_http_request',
+			static function ( $pre, $args, $url ) use ( &$requests ) {
+				$requests[] = (string) $url;
+				// Akismet's answer for a genuine comment: not spam.
+				return [
+					'headers'  => [],
+					'body'     => 'false',
+					'response' => [
+						'code'    => 200,
+						'message' => 'OK',
+					],
+					'cookies'  => [],
+					'filename' => null,
+				];
+			},
+			10,
+			3
+		);
+		$akismet_checks = static function () use ( &$requests ): int {
+			return count( array_filter( $requests, static fn( string $url ): bool => str_contains( $url, 'comment-check' ) ) );
+		};
+		update_option( 'wordpress_api_key', 'smoke-test-key' );
+
+		$check( class_exists( 'Akismet' ) && 1 === has_filter( 'preprocess_comment', [ 'Akismet', 'auto_check_comment' ] ), 'Akismet is active and checks comments at priority 1' );
+		$check( 0 === has_filter( 'preprocess_comment', [ Comments::class, 'check_comment' ] ), 'this plugin checks comments ahead of it, at priority 0' );
+
+		// Every comment comes from one address; core's flood check would
+		// refuse all but the first.
+		add_filter( 'wp_is_comment_flood', '__return_false', 99 );
+		$kept    = (int) $wpdb->get_var( "SELECT COALESCE( MAX(id), 0 ) FROM {$log_table}" );
+		$post_id = (int) wp_insert_post(
+			[
+				'post_title'     => 'Smoke: alongside Akismet',
+				'post_status'    => 'publish',
+				'comment_status' => 'open',
+			]
+		);
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', Assets::field_markup(), $token );
+		$token = $token[1] ?? '';
+		sleep( 4 );
+
+		$made    = [];
+		$comment = static function ( string $content, string $honeypot = '' ) use ( $post_id, $token, &$made ): string {
+			$_POST = [
+				Honeypot::field_name()             => $honeypot,
+				'simple_spam_shield_form_loaded'   => $token,
+				'simple_spam_shield_behavioral_data' => '',
+			];
+			$id    = wp_new_comment(
+				[
+					'comment_post_ID'      => $post_id,
+					'comment_author'       => 'Smoke Test',
+					'comment_author_email' => 'smoke@example.com',
+					'comment_author_url'   => '',
+					'comment_content'      => $content,
+					'comment_type'         => 'comment',
+					'comment_parent'       => 0,
+					'user_id'              => 0,
+				],
+				true
+			);
+			$_POST = [];
+			if ( is_wp_error( $id ) ) {
+				return 'error: ' . $id->get_error_code();
+			}
+			$made[] = (int) $id;
+			return (string) wp_get_comment_status( (int) $id );
+		};
+
+		$before = $akismet_checks();
+		$status = $comment( 'Cheap watches, best prices, visit now.', 'https://spam.example/' );
+		$check( 'spam' === $status && $akismet_checks() === $before, "a comment this plugin refuses goes to spam without reaching Akismet ({$status})" );
+
+		$before = $akismet_checks();
+		$status = $comment( 'Thanks, the second section answered my question.' );
+		$check( 'spam' !== $status && $akismet_checks() === $before + 1, "a genuine comment straight after it reaches Akismet, and is not spam because the last one was ({$status})" );
+
+		add_filter( 'simple_spam_shield_skip_akismet', '__return_false' );
+		$before = $akismet_checks();
+		$status = $comment( 'Discount replica bags shipped worldwide.', 'https://spam.example/' );
+		remove_filter( 'simple_spam_shield_skip_akismet', '__return_false' );
+		$check( 'spam' === $status && $akismet_checks() === $before + 1, "a site can have Akismet check every comment ({$status})" );
+
+		update_option( 'simple_spam_shield_monitor_mode', true );
+		$before = $akismet_checks();
+		$status = $comment( 'Earn money from home with this one trick.', 'https://spam.example/' );
+		delete_option( 'simple_spam_shield_monitor_mode' );
+		$check( 'spam' !== $status && $akismet_checks() === $before + 1, "a comment monitor mode lets through still reaches Akismet ({$status})" );
+
+		foreach ( $made as $id ) {
+			wp_delete_comment( $id, true );
+		}
+		wp_delete_post( $post_id, true );
+		delete_option( 'wordpress_api_key' );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		break;
 
 	case 'uninstalled':

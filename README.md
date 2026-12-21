@@ -363,6 +363,33 @@ single, already-maintained blocklist to WooCommerce reviews, Jetpack contact for
 integrated through the public API. Jetpack Forms uses the same core function for its own
 submissions; this applies it more broadly, and without the Akismet dependency Jetpack pairs it with.
 
+### Alongside Akismet
+
+The checks run before Akismet's, so a submission this plugin refuses never
+reaches Akismet: it uses up no Akismet check, and nothing about it is sent.
+Whatever this plugin lets through, including what it only monitors or logs,
+and allowlisted senders, still goes to Akismet.
+
+- **Contact Form 7 and Jetpack forms** are checked at priority 5. Every check
+  after it, Akismet's included, returns early for a submission already marked
+  spam: Contact Form 7's Stripe (6), reCAPTCHA and Turnstile (9), Akismet and
+  disallowed list (10), and Jetpack's blocklist and Akismet (10).
+- **Comments and WooCommerce reviews** are checked at priority 0. Akismet
+  checks every comment on `preprocess_comment` at priority 1, whatever an
+  earlier check decided, so when this plugin sends a comment to the spam queue
+  it removes Akismet's callback for that comment and puts it back before the
+  next one. WordPress runs each priority from a copy of its callbacks, which
+  is why this has to happen at a lower priority than Akismet's. Akismet keeps
+  no history for a comment it did not check, and its "Check for spam" button
+  can still check one later.
+
+To have Akismet check every comment anyway, return false from
+`simple_spam_shield_skip_akismet`:
+
+```php
+add_filter( 'simple_spam_shield_skip_akismet', '__return_false' );
+```
+
 ### Logging
 
 Blocked submissions — and, under monitor mode, ones that would have been blocked — are logged to a custom database table (`wp_simple_spam_shield_spam_logs`) with the time, the deciding guard and every guard that matched, the outcome (`blocked`, `monitored`, or `log_only` when only guards on trial objected), context, reason, content excerpt, IP, and user agent. The **Spam Guard → Spam Logs** admin page provides a paginated, sortable `WP_List_Table` that can be filtered by guard, by context and by outcome, labels monitored rows "Would have blocked" and log-only rows "Logged only (check on trial)", shows a user-agent column, and offers individual and bulk delete. A cached 7-day summary above the list gives the blocked count and most active guard, and separately the counts monitor mode and guards on trial let through. Logging can be disabled from the settings page, and a configurable retention window (default 30 days) prunes old rows daily via WP-Cron.
