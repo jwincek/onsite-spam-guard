@@ -10,7 +10,26 @@ The user-facing changelog shipped to WordPress.org lives in the
 
 ## [Unreleased]
 
+### Added
+- Your spam / not-spam decisions in Jetpack's Responses screen are counted
+  against the plugin's verdict on each response (#76). Each response Jetpack
+  saves carries that verdict (blocked, would have blocked, passed or
+  allowlisted) and the checks that objected, as post meta. Moving a response
+  between the inbox and spam records your decision. The Spam Logs screen
+  totals them — for example, how many responses it blocked you marked not
+  spam, and how many it let through you marked spam — and a monitored Jetpack
+  form's review says how many of the responses it would have blocked you
+  marked spam. Only the verdict and your decision are stored; responses saved
+  before this update carry no verdict and are not counted.
+- `Guard_Runner::last_result()`: what the latest check decided and which
+  guards objected, for integrations that record it against what they save.
+- Uninstall also removes the verdicts and decisions stored on responses, and
+  the totals.
+
 ### Internal
+- The smoke test stands in for Jetpack's post type and spam status to run
+  verdicts, decisions and the monitored review's queries on real WordPress,
+  and checks uninstall leaves none of that meta behind.
 - `AGENTS.md` for coding agents, listing what CONTRIBUTING.md and
   tests/README.md leave easy to get wrong, and a `CLAUDE.md` that loads it.
   Both are left out of the plugin package.

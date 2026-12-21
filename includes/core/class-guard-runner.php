@@ -22,6 +22,23 @@ final class Guard_Runner {
 	/** @var Guard_Interface[] */
 	private static array $guards = [];
 
+	/** Outcome of a run() that let the submission through: no guard objected. */
+	public const RESULT_PASSED = 'passed';
+
+	/** Outcome of a run() that let the submission through: the sender is allowlisted. */
+	public const RESULT_ALLOWLISTED = 'allowlisted';
+
+	/** Outcome of a run() that let the submission through: protection is off. */
+	public const RESULT_OFF = 'off';
+
+	/**
+	 * What the most recent run() decided, for integrations that record it
+	 * against the submission, such as a Jetpack response.
+	 *
+	 * @var array{outcome: string, guards: list<string>, context: string}|null
+	 */
+	private static ?array $last_result = null;
+
 	/**
 	 * Initialize: register all guards defined in config/guards.json.
 	 */
@@ -141,13 +158,17 @@ final class Guard_Runner {
 	 * @return \WP_Error|true  True if all guards pass, WP_Error on first failure.
 	 */
 	public static function run( array $data, string $context ): \WP_Error|true {
+		self::$last_result = null;
+
 		if ( ! (bool) get_option( 'simple_spam_shield_enabled', true ) ) {
+			self::remember( self::RESULT_OFF, [], $context );
 			return true;
 		}
 
 		// Allowlist bypass — ported from Comment & Form Guard.
 		// Check IPs and emails against the allowlist before running any guards.
 		if ( self::is_allowlisted( $data ) ) {
+			self::remember( self::RESULT_ALLOWLISTED, [], $context );
 			return true;
 		}
 
@@ -188,6 +209,7 @@ final class Guard_Runner {
 				$guard->commit( $data, $context );
 			}
 
+			self::remember( self::RESULT_PASSED, [], $context );
 			return true;
 		}
 
@@ -204,10 +226,12 @@ final class Guard_Runner {
 				$guard->commit( $data, $context );
 			}
 
+			self::remember( Database_Manager::OUTCOME_MONITORED, $matched, $context );
 			return true;
 		}
 
 		self::log_block( $matched[0], $context, $verdict->get_error_message(), $data, $matched );
+		self::remember( Database_Manager::OUTCOME_BLOCKED, $matched, $context );
 
 		/**
 		 * Fires when a submission has been blocked.
@@ -234,6 +258,36 @@ final class Guard_Runner {
 		do_action( 'simple_spam_shield_blocked', $matched[0], $context, $matched, $data );
 
 		return $verdict;
+	}
+
+	/**
+	 * What the most recent run() in this request decided.
+	 *
+	 * The outcome is blocked, monitored, passed, allowlisted or off; guards
+	 * lists every guard that objected, in weight order (empty unless blocked
+	 * or monitored). Null before any run(). An integration that records the
+	 * verdict against what it saves — a Jetpack response, say — reads this
+	 * right after calling run().
+	 *
+	 * @return array{outcome: string, guards: list<string>, context: string}|null
+	 */
+	public static function last_result(): ?array {
+		return self::$last_result;
+	}
+
+	/**
+	 * Note what run() decided, for last_result().
+	 *
+	 * @param string   $outcome One of the RESULT_* or OUTCOME_* values.
+	 * @param string[] $guards  Guards that objected.
+	 * @param string   $context Submission context.
+	 */
+	private static function remember( string $outcome, array $guards, string $context ): void {
+		self::$last_result = [
+			'outcome' => $outcome,
+			'guards'  => array_values( $guards ),
+			'context' => $context,
+		];
 	}
 
 	/**

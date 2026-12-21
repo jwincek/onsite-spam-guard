@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-08T23:11:31+00:00\n"
+"POT-Creation-Date: 2026-12-21T03:46:08+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.7.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -421,30 +421,36 @@ msgstr ""
 msgid "Would have blocked in the last 7 days, but let through by monitor mode: %d."
 msgstr ""
 
-#: includes/core/class-admin.php:786
+#. translators: 1: form type, e.g. "Jetpack contact forms", 2: date counting began, 3: list of counts, e.g. "2 responses it blocked you marked not spam".
+#: includes/core/class-admin.php:680
+#, php-format
+msgid "%1$s, your decisions since %2$s: %3$s."
+msgstr ""
+
+#: includes/core/class-admin.php:806
 msgid "Mode"
 msgstr ""
 
-#: includes/core/class-admin.php:789
+#: includes/core/class-admin.php:809
 msgid "Use the site-wide setting"
 msgstr ""
 
-#: includes/core/class-admin.php:790
+#: includes/core/class-admin.php:810
 msgid "Enforce — block submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:791
+#: includes/core/class-admin.php:811
 msgid "Monitor — log only, block nothing"
 msgstr ""
 
 #. translators: %s: the value this form inherits when the field is blank.
-#: includes/core/class-admin.php:852
+#: includes/core/class-admin.php:872
 #, php-format
 msgid "blank = use the default for this form (%s)"
 msgstr ""
 
 #. translators: %s: the global value this form inherits when the field is blank.
-#: includes/core/class-admin.php:857
+#: includes/core/class-admin.php:877
 #, php-format
 msgid "blank = use the global value (%s)"
 msgstr ""
@@ -457,8 +463,72 @@ msgstr ""
 msgid "Jetpack contact forms"
 msgstr ""
 
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:223
+#, php-format
+msgid "%s response it blocked you marked not spam"
+msgid_plural "%s responses it blocked you marked not spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:228
+#, php-format
+msgid "%s response it let through you marked spam"
+msgid_plural "%s responses it let through you marked spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:233
+#, php-format
+msgid "%s response it would have blocked you marked spam"
+msgid_plural "%s responses it would have blocked you marked spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:238
+#, php-format
+msgid "%s response it would have blocked you marked not spam"
+msgid_plural "%s responses it would have blocked you marked not spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:243
+#, php-format
+msgid "%s response from an allowlisted sender you marked spam"
+msgid_plural "%s responses from allowlisted senders you marked spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:248
+#, php-format
+msgid "%s response it blocked you marked spam"
+msgid_plural "%s responses it blocked you marked spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:253
+#, php-format
+msgid "%s response it let through you marked not spam"
+msgid_plural "%s responses it let through you marked not spam"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of saved responses.
+#: includes/core/class-decisions.php:258
+#, php-format
+msgid "%s response from an allowlisted sender you marked not spam"
+msgid_plural "%s responses from allowlisted senders you marked not spam"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: 1: guard slug, 2: class name, 3: interface name.
-#: includes/core/class-guard-runner.php:46
+#: includes/core/class-guard-runner.php:63
 #, php-format
 msgid "Guard \"%1$s\" was skipped: %2$s does not implement %3$s."
 msgstr ""
@@ -497,11 +567,19 @@ msgid_plural "%1$s submissions would have been blocked: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-monitor-review.php:210
+#. translators: 1: number of saved responses monitor mode let through that would otherwise have been blocked, 2: how many of them were marked spam, 3: how many were marked not spam.
+#: includes/core/class-monitor-review.php:212
+#, php-format
+msgid "Of the %1$s saved response it would have blocked, you marked %2$s as spam and %3$s as not spam."
+msgid_plural "Of the %1$s saved responses it would have blocked, you marked %2$s as spam and %3$s as not spam."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/core/class-monitor-review.php:225
 msgid "View them"
 msgstr ""
 
-#: includes/core/class-monitor-review.php:216
+#: includes/core/class-monitor-review.php:231
 msgid "Enforce this form"
 msgstr ""
 

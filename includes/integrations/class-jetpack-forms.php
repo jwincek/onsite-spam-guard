@@ -17,14 +17,36 @@ declare( strict_types=1 );
 namespace Simple_Spam_Shield\Integrations;
 
 use Simple_Spam_Shield\Core\Assets;
+use Simple_Spam_Shield\Core\Decisions;
 use Simple_Spam_Shield\Core\Guard_Runner;
 
 final class Jetpack_Forms {
+
+	/** The context Jetpack form submissions are checked in. */
+	public const CONTEXT = 'jetpack_form';
+
+	/** The post type Jetpack saves each response as. */
+	public const POST_TYPE = 'feedback';
+
+	/**
+	 * The verdict on the submission being processed, waiting for Jetpack to
+	 * save it as a response.
+	 *
+	 * @var array{outcome: string, guards: list<string>, context: string}|null
+	 */
+	private static ?array $pending = null;
 
 	/**
 	 * Register hooks — only if Jetpack is active.
 	 */
 	public static function init(): void {
+		// The owner's spam / not-spam decisions in Jetpack's Responses screen
+		// are counted against the verdict recorded on each response. Watched
+		// even with protection switched off since, so responses checked
+		// before then still count.
+		Decisions::track( self::CONTEXT, self::POST_TYPE );
+		add_action( 'transition_post_status', [ __CLASS__, 'record_decision' ], 10, 3 );
+
 		if ( ! (bool) get_option( 'simple_spam_shield_protect_jetpack_forms', true ) ) {
 			return;
 		}
@@ -44,6 +66,10 @@ final class Jetpack_Forms {
 
 		// Fallback: hook into the grunion (Jetpack forms module) processing.
 		add_filter( 'grunion_contact_form_is_spam', [ __CLASS__, 'check_form' ], 10, 2 );
+
+		// Jetpack saves the response after the spam filter has run; store the
+		// verdict on it then.
+		add_action( 'grunion_after_feedback_post_inserted', [ __CLASS__, 'record_verdict' ], 10, 1 );
 	}
 
 	/**
@@ -82,20 +108,67 @@ final class Jetpack_Forms {
 	 * @return bool True if spam, original value if not.
 	 */
 	public static function check_form( bool $is_spam, array $form_data = [] ): bool {
-		// If already flagged as spam by another filter, don't override.
+		self::$pending = null;
+
+		// If already flagged as spam by another filter, don't override. The
+		// plugin gave no verdict, so none is recorded on the response.
 		if ( $is_spam ) {
 			return $is_spam;
 		}
 
 		$data = self::normalize( $form_data );
 
-		$result = Guard_Runner::run( $data, 'jetpack_form' );
+		$result        = Guard_Runner::run( $data, self::CONTEXT );
+		self::$pending = Guard_Runner::last_result();
 
 		if ( is_wp_error( $result ) ) {
 			return true; // Mark as spam.
 		}
 
 		return $is_spam;
+	}
+
+	/**
+	 * Store the verdict on the response Jetpack has just saved.
+	 *
+	 * Jetpack skips the spam filter for a test submission from the form
+	 * preview, so nothing is pending and nothing is stored.
+	 *
+	 * @param mixed $post_id The response's post ID.
+	 */
+	public static function record_verdict( mixed $post_id ): void {
+		$pending       = self::$pending;
+		self::$pending = null;
+
+		if ( null !== $pending && is_numeric( $post_id ) ) {
+			Decisions::record_verdict( (int) $post_id, $pending );
+		}
+	}
+
+	/**
+	 * Count a response moved between the inbox and spam as the owner's
+	 * decision on the plugin's verdict.
+	 *
+	 * Every way Jetpack's Responses screen changes a response's status —
+	 * single, bulk, and its own abilities — goes through the REST route for
+	 * the response, which updates the post. Jetpack's initial save starts
+	 * from "new" and is not a decision; a move to or from the trash is not
+	 * one either.
+	 *
+	 * @param mixed $new_status New status.
+	 * @param mixed $old_status Previous status.
+	 * @param mixed $post       The post.
+	 */
+	public static function record_decision( mixed $new_status, mixed $old_status, mixed $post ): void {
+		if ( ! $post instanceof \WP_Post || self::POST_TYPE !== $post->post_type ) {
+			return;
+		}
+
+		if ( 'spam' === $old_status && 'publish' === $new_status ) {
+			Decisions::record_decision( (int) $post->ID, self::CONTEXT, Decisions::NOT_SPAM );
+		} elseif ( 'publish' === $old_status && 'spam' === $new_status ) {
+			Decisions::record_decision( (int) $post->ID, self::CONTEXT, Decisions::SPAM );
+		}
 	}
 
 	/**

@@ -71,6 +71,8 @@ No. All protection is invisible. The honeypot field is hidden, and the timing an
 
 When a submission is blocked, or would have been under monitor mode (and logging is enabled), the plugin records when it happened, every guard that objected, the form, the reason, whether it was blocked or let through, a short excerpt of the content, the visitor IP address, and the browser user-agent. Entries older than the retention window (default 30 days, configurable; set to 0 to keep them indefinitely) are pruned automatically. The plugin also registers suggested privacy-policy text you can add to your site's policy.
 
+On each Jetpack form response, it also stores its own verdict (blocked, would have blocked, passed or allowlisted), the checks that objected, and, if you move the response between the inbox and spam, your decision. These hold no personal data and stay with the response, which Jetpack keeps; the Spam Logs screen totals your decisions so you can see how often the plugin was wrong.
+
 = Can AI assistants and other tools read the spam log? =
 
 On WordPress 6.9 and later, the plugin offers two read-only "abilities" through WordPress's Abilities API: a summary of the last 7 days, and a list of recent blocks. Tools that use the API — REST clients, MCP connectors, and AI features built on WordPress's AI Client — can read them, but only when acting for someone who can manage the site's settings: the same people who can open the Spam Logs screen.

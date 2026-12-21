@@ -16,10 +16,12 @@ use Simple_Spam_Shield\Core\Admin;
 use Simple_Spam_Shield\Core\Assets;
 use Simple_Spam_Shield\Core\Contexts;
 use Simple_Spam_Shield\Core\Database_Manager;
+use Simple_Spam_Shield\Core\Decisions;
 use Simple_Spam_Shield\Core\Guard_Runner;
 use Simple_Spam_Shield\Core\Monitor_Review;
 use Simple_Spam_Shield\Core\Proxy_Diagnostics;
 use Simple_Spam_Shield\Guards\Honeypot;
+use Simple_Spam_Shield\Integrations\Jetpack_Forms;
 
 $mode     = $args[0] ?? '';
 $failures = 0;
@@ -276,11 +278,82 @@ switch ( $mode ) {
 		$check( 200 === $run->get_status(), 'stats runs over REST' );
 		break;
 
+	/*
+	 * Jetpack isn't installed, so this stands in for it the way Jetpack
+	 * behaves: the same post type and spam status, the spam filter, then the
+	 * response saved and grunion_after_feedback_post_inserted fired. The
+	 * owner's decisions are real post updates, and the monitored review's
+	 * counts are real queries. The responses are left for 'uninstalled' to
+	 * check their meta is removed.
+	 */
+	case 'decisions':
+		register_post_type( Jetpack_Forms::POST_TYPE, [ 'public' => false ] );
+		register_post_status( 'spam', [ 'public' => false, 'exclude_from_search' => true, 'protected' => true ] );
+
+		// Another visitor than 'guards' used, so its duplicate and rate-limit
+		// state doesn't carry over.
+		$_SERVER['REMOTE_ADDR'] = '192.0.2.20';
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', Assets::field_markup(), $token );
+		sleep( 4 );
+
+		$respond = static function ( string $message, string $honeypot = '' ) use ( $token ): array {
+			$_POST = [
+				'simple_spam_shield_form_loaded' => $token[1] ?? '',
+				Honeypot::field_name()           => $honeypot,
+			];
+			$is_spam = (bool) apply_filters( 'jetpack_contact_form_is_spam', false, [ 'comment_content' => $message, 'comment_author' => 'Smoke Test', 'comment_author_email' => 'smoke@example.com' ] );
+			$id      = wp_insert_post( [ 'post_type' => Jetpack_Forms::POST_TYPE, 'post_status' => $is_spam ? 'spam' : 'publish', 'post_title' => 'Smoke response', 'post_content' => $message ] );
+			do_action( 'grunion_after_feedback_post_inserted', $id, [], $is_spam, [] );
+			return [ $id, $is_spam ];
+		};
+		$move = static function ( int $id, string $status ): void {
+			wp_update_post( [ 'ID' => $id, 'post_status' => $status ] );
+		};
+
+		[ $blocked, $is_spam ] = $respond( 'Blocked response from the smoke test.', 'https://spam.example/' );
+		$check( $is_spam && 'blocked' === get_post_meta( $blocked, Decisions::META_VERDICT, true ) && str_contains( (string) get_post_meta( $blocked, Decisions::META_GUARDS, true ), 'honeypot' ), 'a blocked response carries its verdict and the guards that objected' );
+
+		[ $passed, $is_spam ] = $respond( 'Genuine response from the smoke test.' );
+		$check( ! $is_spam && 'passed' === get_post_meta( $passed, Decisions::META_VERDICT, true ), 'a genuine response carries a passed verdict' );
+
+		$untested = wp_insert_post( [ 'post_type' => Jetpack_Forms::POST_TYPE, 'post_status' => 'publish', 'post_title' => 'Smoke preview response' ] );
+		do_action( 'grunion_after_feedback_post_inserted', $untested, [], false, [] );
+		$check( '' === get_post_meta( $untested, Decisions::META_VERDICT, true ), 'a response saved without a check (a form preview) carries none' );
+
+		$move( $blocked, 'publish' );
+		$move( $passed, 'spam' );
+		$move( $passed, 'publish' );
+		$move( $untested, 'spam' );
+		$totals = Decisions::totals();
+		$counts = $totals['counts']['jetpack_form'] ?? [];
+		$check( 1 === ( $counts['blocked']['not_spam'] ?? 0 ) && 1 === ( $totals['guards']['honeypot']['not_spam'] ?? 0 ), 'moving a blocked response to the inbox counts a false positive' );
+		$check( 0 === ( $counts['passed']['spam'] ?? 0 ) && 1 === ( $counts['passed']['not_spam'] ?? 0 ), 'changing one\'s mind moves the count rather than adding one' );
+		$decided = array_sum( array_map( 'array_sum', Decisions::by_verdict() ) );
+		$check( null !== $totals['since'] && 2 === $decided && '' === get_post_meta( $untested, Decisions::META_DECISION, true ), 'a response without a verdict counts nothing' );
+
+		// A form monitored on its own: the review counts decisions on the
+		// responses it would have blocked, from when monitoring began.
+		$mode = Contexts::option( 'simple_spam_shield_monitor_mode', Jetpack_Forms::CONTEXT );
+		update_option( $mode, 'monitor' );
+		[ $monitored, $is_spam ] = $respond( 'Monitored response from the smoke test.', 'https://spam.example/monitored' );
+		$check( ! $is_spam && 'monitored' === get_post_meta( $monitored, Decisions::META_VERDICT, true ), 'a monitored response is let through and says so' );
+		$move( $monitored, 'spam' );
+		$decided = Decisions::monitored( Jetpack_Forms::CONTEXT, Monitor_Review::since( Jetpack_Forms::CONTEXT ) );
+		$check( [ 'responses' => 1, 'spam' => 1, 'not_spam' => 0 ] === $decided, 'the monitored review queries its decisions' . ( $decided === null ? '' : ' (' . wp_json_encode( $decided ) . ')' ) );
+		ob_start();
+		Monitor_Review::render( Jetpack_Forms::CONTEXT );
+		$check( str_contains( (string) ob_get_clean(), 'Of the 1 saved response it would have blocked, you marked 1 as spam and 0 as not spam.' ), 'and the review says so' );
+		delete_option( $mode );
+		$_POST = [];
+		break;
+
 	case 'uninstalled':
 		global $wpdb;
 		$left = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'simple\\_spam\\_shield\\_%'" );
+		$meta = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_simple\\_spam\\_shield\\_%'" );
 		$check( ! $table_exists(), 'uninstall drops the log table' );
 		$check( [] === $left, 'and deletes every option' . ( $left ? ' — left: ' . implode( ', ', $left ) : '' ) );
+		$check( 0 === $meta, 'and the verdicts and decisions stored on responses' . ( $meta ? " — {$meta} left" : '' ) );
 		$check( false === wp_next_scheduled( 'simple_spam_shield_purge_logs' ), 'and unschedules the purge' );
 		break;
 
