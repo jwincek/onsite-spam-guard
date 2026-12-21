@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T21:37:42+00:00\n"
-"Project-Id-Version: Onsite Spam Guard 1.7.4\n"
+"POT-Creation-Date: 2026-12-21T22:08:08+00:00\n"
+"Project-Id-Version: Onsite Spam Guard 1.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -63,68 +63,68 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:134
+#: admin/class-spam-logs-list-table.php:137
 msgid "Would have blocked:"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:135
+#: admin/class-spam-logs-list-table.php:138
 msgid "Logged only (check on trial):"
 msgstr ""
 
 #. translators: prefix for the additional guards that also matched a blocked submission.
-#: admin/class-spam-logs-list-table.php:167
+#: admin/class-spam-logs-list-table.php:170
 msgid "also:"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:218
+#: admin/class-spam-logs-list-table.php:221
 msgid "Filter by guard"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:220
+#: admin/class-spam-logs-list-table.php:223
 msgid "All guards"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:231
+#: admin/class-spam-logs-list-table.php:234
 msgid "Filter by context"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:233
+#: admin/class-spam-logs-list-table.php:236
 msgid "All contexts"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:244
+#: admin/class-spam-logs-list-table.php:247
 msgid "Filter by outcome"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:247
+#: admin/class-spam-logs-list-table.php:250
 msgid "All outcomes"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:248
+#: admin/class-spam-logs-list-table.php:251
 msgid "Blocked"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:249
+#: admin/class-spam-logs-list-table.php:252
 msgid "Would have blocked"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:250
+#: admin/class-spam-logs-list-table.php:253
 msgid "Logged only (checks on trial)"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:261
+#: admin/class-spam-logs-list-table.php:264
 msgid "Filter"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:270
+#: admin/class-spam-logs-list-table.php:273
 msgid "No blocked submissions recorded yet."
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:327
+#: admin/class-spam-logs-list-table.php:330
 msgid "You do not have permission to delete these entries."
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:332
+#: admin/class-spam-logs-list-table.php:335
 msgid "Nonce verification failed."
 msgstr ""
 
@@ -549,30 +549,30 @@ msgstr ""
 msgid "Of the Jetpack responses it flagged, you marked %1$d as spam and %2$d as not spam."
 msgstr ""
 
-#: includes/core/class-admin.php:1006
+#: includes/core/class-admin.php:1019
 msgid "Mode"
 msgstr ""
 
-#: includes/core/class-admin.php:1009
+#: includes/core/class-admin.php:1022
 msgid "Use the site-wide setting"
 msgstr ""
 
-#: includes/core/class-admin.php:1010
+#: includes/core/class-admin.php:1023
 msgid "Enforce — block submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:1011
+#: includes/core/class-admin.php:1024
 msgid "Monitor — log only, block nothing"
 msgstr ""
 
 #. translators: %s: the value this form inherits when the field is blank.
-#: includes/core/class-admin.php:1072
+#: includes/core/class-admin.php:1085
 #, php-format
 msgid "blank = use the default for this form (%s)"
 msgstr ""
 
 #. translators: %s: the global value this form inherits when the field is blank.
-#: includes/core/class-admin.php:1077
+#: includes/core/class-admin.php:1090
 #, php-format
 msgid "blank = use the global value (%s)"
 msgstr ""

@@ -10,6 +10,8 @@ The user-facing changelog shipped to WordPress.org lives in the
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-21
+
 ### Added
 - Your spam / not-spam decisions in Jetpack's Responses screen are counted
   against the plugin's verdict on each response (#76). Each response Jetpack
@@ -75,6 +77,14 @@ The user-facing changelog shipped to WordPress.org lives in the
   review says so too, and the `onsite-spam-guard/stats` ability reports it as
   `complete_since`.
 
+### Fixed
+- Number fields whose range runs past four digits (the duplicate-detection and
+  rate-limit windows, up to 86,400 seconds, and the log's entry limit) were
+  WordPress's `small-text` width, which shows about four digits: the entry
+  limit's own default of 50,000 appeared as "5000". `Admin::number_class()`
+  gives those fields, on the Guards, Per-form and Logging tabs, a width that
+  fits their largest value.
+
 ### Internal
 - The smoke test stands in for Jetpack's post type and spam status to run
   verdicts, decisions and the monitored review's queries on real WordPress,
@@ -84,6 +94,8 @@ The user-facing changelog shipped to WordPress.org lives in the
 - `AGENTS.md` for coding agents, listing what CONTRIBUTING.md and
   tests/README.md leave easy to get wrong, and a `CLAUDE.md` that loads it.
   Both are left out of the plugin package.
+- The screenshot script also seeds a log-only entry and a link-in-a-name block,
+  so the Spam Logs and Guards tab shots show 1.8.0's checks at work.
 
 ## [1.7.4] - 2026-12-08
 
@@ -717,7 +729,8 @@ Initial release.
   their own forms: `simple_spam_shield_check()`,
   `simple_spam_shield_protect_selector()`, and `simple_spam_shield_field_markup()`.
 
-[Unreleased]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.4...HEAD
+[Unreleased]: https://github.com/jwincek/onsite-spam-guard/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.4...v1.8.0
 [1.7.4]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.2...v1.7.3
 [1.7.2]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.1...v1.7.2

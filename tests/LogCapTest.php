@@ -42,6 +42,15 @@ final class LogCapTest extends TestCase {
 
 	// --- the limit ----------------------------------------------------------
 
+	public function test_number_fields_past_four_digits_are_widened(): void {
+		// The entry limit's default (50000) did not fit WordPress's small-text
+		// number field, which showed it as "5000".
+		$this->assertSame( 'small-text onsite-spam-guard-wide-number', \Simple_Spam_Shield\Core\Admin::number_class( 10000000 ) );
+		$this->assertSame( 'small-text onsite-spam-guard-wide-number', \Simple_Spam_Shield\Core\Admin::number_class( 86400 ) );
+		$this->assertSame( 'small-text', \Simple_Spam_Shield\Core\Admin::number_class( 9999 ) );
+		$this->assertSame( 'small-text', \Simple_Spam_Shield\Core\Admin::number_class( 30 ) );
+	}
+
 	public function test_the_limit_defaults_to_fifty_thousand(): void {
 		$this->assertSame( 50000, Database_Manager::max_entries() );
 	}
