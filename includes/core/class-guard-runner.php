@@ -88,6 +88,15 @@ final class Guard_Runner {
 	}
 
 	/**
+	 * The guards in force this request, highest weight first.
+	 *
+	 * @return list<Guard_Interface>
+	 */
+	public static function guards(): array {
+		return self::$guards;
+	}
+
+	/**
 	 * The guard definitions, after filtering.
 	 *
 	 * Built-in guards come from config/guards.json; each entry is given the
@@ -451,7 +460,7 @@ final class Guard_Runner {
 	 * Ported from Comment & Form Guard's is_whitelisted() method,
 	 * adapted to our config-driven architecture.
 	 */
-	private static function is_allowlisted( array $data ): bool {
+	public static function is_allowlisted( array $data ): bool {
 		$allowlisted_raw = get_option( 'simple_spam_shield_allowlist', '' );
 
 		if ( empty( $allowlisted_raw ) ) {

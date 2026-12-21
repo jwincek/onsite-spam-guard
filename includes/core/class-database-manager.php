@@ -278,6 +278,24 @@ final class Database_Manager {
 	}
 
 	/**
+	 * One log entry, or null if there is none with that ID.
+	 *
+	 * @param int $id Log entry ID.
+	 * @return array<string, string>|null
+	 */
+	public static function get_entry( int $id ): ?array {
+		global $wpdb;
+		$table = self::table_name();
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), // phpcs:ignore WordPress.DB.PreparedSQL
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
 	 * Get the total count of log entries, optionally filtered.
 	 *
 	 * @param array $filters Optional guard/context filters.

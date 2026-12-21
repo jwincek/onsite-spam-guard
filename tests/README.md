@@ -21,7 +21,7 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 | Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `StructuralChecksTest` — a link in the name, a sender at the site's own domain, placeholder phone numbers and the site's own address in the message · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
 | Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
-| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` — the proxy verdict, critical behind an unused proxy with the rate limit blocking · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `LogIpTest` — how much of each IP address the log keeps, rewriting entries already logged, Jetpack's forget-IP filter, and the privacy-policy text · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` · `LifecycleTest` — activation, deactivation and per-site setup on a single site and a network · `AtAGlanceTest` — the week's count in the dashboard's At a Glance box |
+| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` — the proxy verdict, critical behind an unused proxy with the rate limit blocking · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `LogIpTest` — how much of each IP address the log keeps, rewriting entries already logged, Jetpack's forget-IP filter, and the privacy-policy text · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` · `LifecycleTest` — activation, deactivation and per-site setup on a single site and a network · `AtAGlanceTest` — the week's count in the dashboard's At a Glance box · `SubmissionTestTest` — the Test a Submission page: which checks run, the verdict, judging as an anonymous visitor, and that nothing is logged, announced or spent |
 
 ## Smoke test on a real WordPress
 
@@ -74,7 +74,7 @@ directly. Reset the ones a test uses in `setUp()`:
 | `options` | `get_option()`, `update_option()`, `add_option()`, `delete_option()` |
 | `transients`, `transient_expirations` | the transient functions; the expiration each `set_transient()` asked for |
 | `caps` | `current_user_can()` for the current user |
-| `user_caps`, `users`, `user_id` | `user_can()`, `get_userdata()`, `get_current_user_id()`, and `is_user_logged_in()` (a user ID above 0) |
+| `user_caps`, `users`, `user_id` | `user_can()`, `get_userdata()`, `get_current_user_id()`, and `is_user_logged_in()` (a user ID above 0); `wp_set_current_user()` sets `user_id` |
 | `home_url` | `home_url()`; unset, the site is `https://site.test` |
 | `filters`, `actions` | `add_filter()` / `apply_filters()` and `add_action()` / `do_action()`: callbacks are recorded and run, in the order added |
 | `priorities` | each filter's priority, for `has_filter()` (the priority, or false) and `remove_filter()` (removes it only at that priority), as WordPress's do |
@@ -92,7 +92,8 @@ directly. Reset the ones a test uses in `setUp()`:
 | `cron` | `wp_next_scheduled()`, `wp_schedule_event()` and `wp_clear_scheduled_hook()`, keyed site ID → hook → time, as WordPress keeps events per site |
 | `wp_queries`, `wp_query_hook` | each `new WP_Query()` records its arguments in `wp_queries`; `found_posts` is whatever the `wp_query_hook` callable returns for them |
 
-`wp_privacy_anonymize_ip()` is core's own function, copied, so a test sees the
+`wp_create_nonce()` returns `nonce-<action>`, so a test can predict a link's
+nonce. `wp_privacy_anonymize_ip()` is core's own function, copied, so a test sees the
 address the plugin would log. `wp_die()` is stubbed to **throw** a `RuntimeException`, so the hard-block path
 can be asserted. `WP_Error` mirrors core's interface (`add()`, `has_errors()`,
 `get_error_codes()`, `get_error_messages()`, `get_error_data()` …), so code that

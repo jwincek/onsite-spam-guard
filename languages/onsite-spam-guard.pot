@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T23:38:42+00:00\n"
+"POT-Creation-Date: 2026-12-21T23:58:23+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -59,72 +59,77 @@ msgid "User Agent"
 msgstr ""
 
 #: admin/class-spam-logs-list-table.php:69
-#: admin/class-spam-logs-list-table.php:109
+#: admin/class-spam-logs-list-table.php:115
 msgid "Delete"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:137
+#: admin/class-spam-logs-list-table.php:110
+#: includes/core/class-submission-test.php:362
+msgid "Test"
+msgstr ""
+
+#: admin/class-spam-logs-list-table.php:143
 msgid "Would have blocked:"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:138
+#: admin/class-spam-logs-list-table.php:144
 msgid "Logged only (check on trial):"
 msgstr ""
 
 #. translators: prefix for the additional guards that also matched a blocked submission.
-#: admin/class-spam-logs-list-table.php:170
+#: admin/class-spam-logs-list-table.php:176
 msgid "also:"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:221
+#: admin/class-spam-logs-list-table.php:227
 msgid "Filter by guard"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:223
+#: admin/class-spam-logs-list-table.php:229
 msgid "All guards"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:234
+#: admin/class-spam-logs-list-table.php:240
 msgid "Filter by context"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:236
+#: admin/class-spam-logs-list-table.php:242
 msgid "All contexts"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:247
+#: admin/class-spam-logs-list-table.php:253
 msgid "Filter by outcome"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:250
+#: admin/class-spam-logs-list-table.php:256
 msgid "All outcomes"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:251
+#: admin/class-spam-logs-list-table.php:257
 msgid "Blocked"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:252
+#: admin/class-spam-logs-list-table.php:258
 msgid "Would have blocked"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:253
+#: admin/class-spam-logs-list-table.php:259
 msgid "Logged only (checks on trial)"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:264
+#: admin/class-spam-logs-list-table.php:270
 msgid "Filter"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:273
+#: admin/class-spam-logs-list-table.php:279
 msgid "No blocked submissions recorded yet."
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:330
+#: admin/class-spam-logs-list-table.php:336
 msgid "You do not have permission to delete these entries."
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:335
+#: admin/class-spam-logs-list-table.php:341
 msgid "Nonce verification failed."
 msgstr ""
 
@@ -193,386 +198,393 @@ msgstr ""
 
 #: includes/core/class-admin.php:216
 #: includes/core/class-admin.php:217
-#: includes/core/class-admin.php:661
+#: includes/core/class-admin.php:663
 msgid "Spam Logs"
 msgstr ""
 
-#: includes/core/class-admin.php:243
-#: includes/core/class-admin.php:503
+#: includes/core/class-admin.php:245
+#: includes/core/class-admin.php:505
 msgid "General"
 msgstr ""
 
-#: includes/core/class-admin.php:244
+#: includes/core/class-admin.php:246
 msgid "Enable spam protection"
 msgstr ""
 
-#: includes/core/class-admin.php:245
+#: includes/core/class-admin.php:247
 msgid "Monitor mode — log what would be blocked, but block nothing"
 msgstr ""
 
-#: includes/core/class-admin.php:246
+#: includes/core/class-admin.php:248
 msgid "Reject blocked comments with an error instead of moving them to the spam queue"
 msgstr ""
 
-#: includes/core/class-admin.php:248
+#: includes/core/class-admin.php:250
 msgid "Protection targets"
 msgstr ""
 
-#: includes/core/class-admin.php:249
+#: includes/core/class-admin.php:251
 msgid "Choose which form types to protect."
 msgstr ""
 
-#: includes/core/class-admin.php:252
+#: includes/core/class-admin.php:254
 #: includes/core/class-contexts.php:75
 msgid "WordPress comments"
 msgstr ""
 
-#: includes/core/class-admin.php:253
+#: includes/core/class-admin.php:255
 #: includes/core/class-contexts.php:76
 msgid "WooCommerce product reviews"
 msgstr ""
 
-#: includes/core/class-admin.php:254
+#: includes/core/class-admin.php:256
 msgid "Jetpack contact form blocks"
 msgstr ""
 
-#: includes/core/class-admin.php:259
+#: includes/core/class-admin.php:261
 #: includes/integrations/class-contact-form-7.php:78
 msgid "Contact Form 7 forms"
 msgstr ""
 
-#: includes/core/class-admin.php:263
+#: includes/core/class-admin.php:265
 msgid "WP Job Manager job submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:272
+#: includes/core/class-admin.php:274
 msgid "Account registration forms (WordPress, WooCommerce, BuddyPress)"
 msgstr ""
 
-#: includes/core/class-admin.php:278
+#: includes/core/class-admin.php:280
 #: includes/integrations/class-buddypress-messages.php:69
 msgid "BuddyPress private messages"
 msgstr ""
 
-#: includes/core/class-admin.php:283
+#: includes/core/class-admin.php:285
 msgid "Spam guards"
 msgstr ""
 
-#: includes/core/class-admin.php:284
+#: includes/core/class-admin.php:286
 msgid "Enable or disable individual spam checks."
 msgstr ""
 
-#: includes/core/class-admin.php:285
+#: includes/core/class-admin.php:287
 msgid "A check set to \"Log only\" is on trial: it records the submissions it would have blocked, in the Spam Logs, but blocks nothing, while the other checks keep working as usual. Switch it to blocking once its record shows it catches spam and not people."
-msgstr ""
-
-#: includes/core/class-admin.php:295
-#: includes/core/class-admin.php:385
-msgid "Minimum seconds before submit"
-msgstr ""
-
-#: includes/core/class-admin.php:295
-#: includes/core/class-admin.php:302
-msgid "seconds"
-msgstr ""
-
-#: includes/core/class-admin.php:296
-#: includes/core/class-admin.php:386
-msgid "Maximum links per submission"
 msgstr ""
 
 #: includes/core/class-admin.php:297
 #: includes/core/class-admin.php:387
-msgid "Duplicate detection window"
+msgid "Minimum seconds before submit"
 msgstr ""
 
 #: includes/core/class-admin.php:297
+#: includes/core/class-admin.php:304
+msgid "seconds"
+msgstr ""
+
+#: includes/core/class-admin.php:298
+#: includes/core/class-admin.php:388
+msgid "Maximum links per submission"
+msgstr ""
+
+#: includes/core/class-admin.php:299
+#: includes/core/class-admin.php:389
+msgid "Duplicate detection window"
+msgstr ""
+
+#: includes/core/class-admin.php:299
 msgid "seconds — how long an accepted submission is remembered"
 msgstr ""
 
-#: includes/core/class-admin.php:301
-#: includes/core/class-admin.php:388
+#: includes/core/class-admin.php:303
+#: includes/core/class-admin.php:390
 msgid "Rate limit: max submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:301
+#: includes/core/class-admin.php:303
 msgid "per sender, per window (0 = no limit)"
 msgstr ""
 
-#: includes/core/class-admin.php:302
-#: includes/core/class-admin.php:389
+#: includes/core/class-admin.php:304
+#: includes/core/class-admin.php:391
 msgid "Rate limit: window length"
 msgstr ""
 
-#: includes/core/class-admin.php:315
-#: includes/core/class-admin.php:390
+#: includes/core/class-admin.php:317
+#: includes/core/class-admin.php:392
 msgid "Behavioral suspicion threshold"
 msgstr ""
 
-#: includes/core/class-admin.php:322
+#: includes/core/class-admin.php:324
 msgid "Score between 0.0 (lenient) and 1.0 (strict). Submissions scoring at or above this threshold are blocked. Default 0.6."
 msgstr ""
 
-#: includes/core/class-admin.php:338
+#: includes/core/class-admin.php:340
 msgid "Blocked keywords"
 msgstr ""
 
-#: includes/core/class-admin.php:345
+#: includes/core/class-admin.php:347
 msgid "One keyword or phrase per line. Case-insensitive."
 msgstr ""
 
-#: includes/core/class-admin.php:352
+#: includes/core/class-admin.php:354
 msgid "Also apply WordPress's Disallowed Comment Keys (Settings → Discussion) to every protected form"
 msgstr ""
 
-#: includes/core/class-admin.php:362
+#: includes/core/class-admin.php:364
 msgid "Per-form thresholds"
 msgstr ""
 
-#: includes/core/class-admin.php:364
+#: includes/core/class-admin.php:366
 msgid "Guard thresholds on the Guards tab apply to every form. Where one form needs different values — a contact form is more suspicious of links than a comment thread, and a long application form needs a longer minimum fill time than a comment box — override them here. Leave a field blank to inherit; each field says what that means for its form."
 msgstr ""
 
-#: includes/core/class-admin.php:365
+#: includes/core/class-admin.php:367
 msgid "Forms added by other plugins appear here once they register themselves. A form that has not is still protected; it uses the global thresholds."
 msgstr ""
 
-#: includes/core/class-admin.php:395
-#: includes/core/class-admin.php:515
+#: includes/core/class-admin.php:397
+#: includes/core/class-admin.php:517
 msgid "Allowlist"
 msgstr ""
 
-#: includes/core/class-admin.php:396
+#: includes/core/class-admin.php:398
 msgid "Submissions from allowlisted IPs or emails bypass all guards."
 msgstr ""
 
-#: includes/core/class-admin.php:407
+#: includes/core/class-admin.php:409
 msgid "Allowed IPs and emails"
 msgstr ""
 
-#: includes/core/class-admin.php:414
+#: includes/core/class-admin.php:416
 msgid "One entry per line. Supports: exact IPs (192.168.1.1), CIDR ranges (10.0.0.0/8), exact emails (user@example.com), or email domains (@trusted.org)."
 msgstr ""
 
-#: includes/core/class-admin.php:431
+#: includes/core/class-admin.php:433
 msgid "Trust proxy headers for IP detection"
 msgstr ""
 
-#: includes/core/class-admin.php:436
+#: includes/core/class-admin.php:438
 msgid "Use the X-Forwarded-For header to determine the visitor IP."
 msgstr ""
 
-#: includes/core/class-admin.php:437
+#: includes/core/class-admin.php:439
 msgid "Enable only if this site is behind a reverse proxy or load balancer (e.g. Cloudflare, Nginx), and only if the server accepts traffic from that proxy alone. The address is read from the entry your proxy added, which a visitor cannot forge — but a visitor who can reach the server directly, around the proxy, can still supply their own. When off, the direct connection IP is used."
 msgstr ""
 
-#: includes/core/class-admin.php:447
+#: includes/core/class-admin.php:449
 msgid "What this server sees"
 msgstr ""
 
-#: includes/core/class-admin.php:455
-#: includes/core/class-admin.php:519
+#: includes/core/class-admin.php:457
+#: includes/core/class-admin.php:521
 msgid "Logging"
 msgstr ""
 
-#: includes/core/class-admin.php:456
+#: includes/core/class-admin.php:458
 msgid "Log blocked submissions to database"
 msgstr ""
 
-#: includes/core/class-admin.php:457
+#: includes/core/class-admin.php:459
 msgid "Delete logs older than"
 msgstr ""
 
-#: includes/core/class-admin.php:457
+#: includes/core/class-admin.php:459
 msgid "days (0 = keep forever)"
 msgstr ""
 
-#: includes/core/class-admin.php:458
+#: includes/core/class-admin.php:460
 msgid "Keep at most"
 msgstr ""
 
-#: includes/core/class-admin.php:458
+#: includes/core/class-admin.php:460
 msgid "entries, deleting the oldest first (0 = no limit)"
 msgstr ""
 
-#: includes/core/class-admin.php:468
-#: includes/core/class-admin.php:476
+#: includes/core/class-admin.php:470
+#: includes/core/class-admin.php:478
 msgid "IP addresses in the log"
 msgstr ""
 
-#: includes/core/class-admin.php:471
+#: includes/core/class-admin.php:473
 msgid "Keep the full address"
 msgstr ""
 
-#: includes/core/class-admin.php:472
+#: includes/core/class-admin.php:474
 msgid "Keep a shortened address, with its last part removed (192.0.2.15 is kept as 192.0.2.0)"
 msgstr ""
 
-#: includes/core/class-admin.php:473
+#: includes/core/class-admin.php:475
 msgid "Keep no address"
 msgstr ""
 
-#: includes/core/class-admin.php:487
+#: includes/core/class-admin.php:489
 msgid "The checks always use the full address while they check a submission; this only changes what the log keeps. Choosing to keep less also applies to the entries already in the log. Jetpack forms keep no address when Jetpack is set to forget visitor addresses."
 msgstr ""
 
-#: includes/core/class-admin.php:489
+#: includes/core/class-admin.php:491
 msgid "Delete all plugin data (spam logs and settings) when this plugin is deleted"
 msgstr ""
 
-#: includes/core/class-admin.php:507
+#: includes/core/class-admin.php:509
 msgid "Guards"
 msgstr ""
 
-#: includes/core/class-admin.php:511
+#: includes/core/class-admin.php:513
 msgid "Per-form"
 msgstr ""
 
 #. translators: %s: form name, e.g. "Contact Form 7 forms".
-#: includes/core/class-admin.php:550
+#: includes/core/class-admin.php:552
 #, php-format
 msgid "Now enforcing %s: submissions that fail a check are blocked."
 msgstr ""
 
 #. translators: 1: number of blocked submissions, 2: link to logs page
-#: includes/core/class-admin.php:564
+#: includes/core/class-admin.php:566
 #, php-format
 msgid "%1$d submissions blocked. %2$s"
 msgstr ""
 
-#: includes/core/class-admin.php:567
+#: includes/core/class-admin.php:569
 msgid "View spam logs →"
 msgstr ""
 
-#: includes/core/class-admin.php:668
+#: includes/core/class-admin.php:664
+#: includes/core/class-submission-test.php:249
+#: includes/core/class-submission-test.php:250
+#: includes/core/class-submission-test.php:328
+msgid "Test a Submission"
+msgstr ""
+
+#: includes/core/class-admin.php:671
 msgid "All spam logs cleared."
 msgstr ""
 
-#: includes/core/class-admin.php:678
+#: includes/core/class-admin.php:681
 msgid "Delete all log entries?"
 msgstr ""
 
-#: includes/core/class-admin.php:679
+#: includes/core/class-admin.php:682
 msgid "Clear all logs"
 msgstr ""
 
 #. translators: %d: number of submissions blocked in the last 7 days.
-#: includes/core/class-admin.php:695
+#: includes/core/class-admin.php:698
 #, php-format
 msgid "Blocked in the last 7 days: %d."
 msgstr ""
 
 #. translators: 1: date and time the complete count begins, 2: number of submissions blocked since then.
-#: includes/core/class-admin.php:701
+#: includes/core/class-admin.php:704
 #, php-format
 msgid "Blocked since %1$s: %2$d."
 msgstr ""
 
 #. translators: 1: guard name, 2: number of blocks by that guard.
-#: includes/core/class-admin.php:710
+#: includes/core/class-admin.php:713
 #, php-format
 msgid "Most active guard: %1$s (%2$d)."
 msgstr ""
 
 #. translators: %d: submissions monitor mode let through in the last 7 days that would otherwise have been blocked.
-#: includes/core/class-admin.php:723
+#: includes/core/class-admin.php:726
 #, php-format
 msgid "Would have blocked in the last 7 days, but let through by monitor mode: %d."
 msgstr ""
 
 #. translators: 1: date and time the complete count begins, 2: submissions monitor mode let through since then that would otherwise have been blocked.
-#: includes/core/class-admin.php:729
+#: includes/core/class-admin.php:732
 #, php-format
 msgid "Would have blocked since %1$s, but let through by monitor mode: %2$d."
 msgstr ""
 
 #. translators: %d: submissions in the last 7 days that only checks set to "Log only" objected to.
-#: includes/core/class-admin.php:742
+#: includes/core/class-admin.php:745
 #, php-format
 msgid "Objected to in the last 7 days only by checks set to \"Log only\", and let through: %d."
 msgstr ""
 
 #. translators: 1: date and time the complete count begins, 2: submissions since then that only checks set to "Log only" objected to.
-#: includes/core/class-admin.php:748
+#: includes/core/class-admin.php:751
 #, php-format
 msgid "Objected to since %1$s only by checks set to \"Log only\", and let through: %2$d."
 msgstr ""
 
 #. translators: %s: the most entries the log keeps, e.g. "50,000".
-#: includes/core/class-admin.php:761
+#: includes/core/class-admin.php:764
 #, php-format
 msgid "Older entries were deleted to keep the log within its limit of %s entries, so these counts start later than a week ago."
 msgstr ""
 
-#: includes/core/class-admin.php:765
+#: includes/core/class-admin.php:768
 msgid "Entries are deleted sooner than a week after they are logged, so these counts start later than a week ago."
 msgstr ""
 
 #. translators: 1: form type, e.g. "Jetpack contact forms", 2: date counting began, 3: list of counts, e.g. "2 responses it blocked you marked not spam".
-#: includes/core/class-admin.php:782
+#: includes/core/class-admin.php:785
 #, php-format
 msgid "%1$s, your decisions since %2$s: %3$s."
 msgstr ""
 
-#: includes/core/class-admin.php:855
+#: includes/core/class-admin.php:858
 msgid "Enabled"
 msgstr ""
 
-#: includes/core/class-admin.php:861
+#: includes/core/class-admin.php:864
 msgid "Log only"
 msgstr ""
 
-#: includes/core/class-admin.php:890
+#: includes/core/class-admin.php:893
 msgid "Logging is off, so nothing it catches is recorded. Turn logging on in the Logging tab to see its record."
 msgstr ""
 
-#: includes/core/class-admin.php:892
+#: includes/core/class-admin.php:895
 msgid "Nothing logged yet: no submission still in the log was objected to by this check alone."
 msgstr ""
 
 #. translators: %d: number of log entries.
-#: includes/core/class-admin.php:896
+#: includes/core/class-admin.php:899
 #, php-format
 msgid "Logged %d submission that blocking with this check would have stopped."
 msgid_plural "Logged %d submissions that blocking with this check would have stopped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-admin.php:899
+#: includes/core/class-admin.php:902
 #: includes/core/class-monitor-review.php:231
 msgid "View them"
 msgstr ""
 
 #. translators: 1: responses marked as spam, 2: responses marked as not spam.
-#: includes/core/class-admin.php:910
+#: includes/core/class-admin.php:913
 #, php-format
 msgid "Of the Jetpack responses it flagged, you marked %1$d as spam and %2$d as not spam."
 msgstr ""
 
-#: includes/core/class-admin.php:1020
+#: includes/core/class-admin.php:1023
 msgid "Mode"
 msgstr ""
 
-#: includes/core/class-admin.php:1023
+#: includes/core/class-admin.php:1026
 msgid "Use the site-wide setting"
 msgstr ""
 
-#: includes/core/class-admin.php:1024
+#: includes/core/class-admin.php:1027
 msgid "Enforce — block submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:1025
+#: includes/core/class-admin.php:1028
 msgid "Monitor — log only, block nothing"
 msgstr ""
 
 #. translators: %s: the value this form inherits when the field is blank.
-#: includes/core/class-admin.php:1086
+#: includes/core/class-admin.php:1089
 #, php-format
 msgid "blank = use the default for this form (%s)"
 msgstr ""
 
 #. translators: %s: the global value this form inherits when the field is blank.
-#: includes/core/class-admin.php:1091
+#: includes/core/class-admin.php:1094
 #, php-format
 msgid "blank = use the global value (%s)"
 msgstr ""
@@ -805,6 +817,132 @@ msgstr ""
 
 #: includes/core/class-proxy-diagnostics.php:192
 msgid "Address used for this request"
+msgstr ""
+
+#: includes/core/class-submission-test.php:186
+msgid "It judges how a browser filled in the form, which pasted text cannot reproduce. It still checks every real submission."
+msgstr ""
+
+#: includes/core/class-submission-test.php:190
+msgid "It counts how often one sender submits, and a test would use up your own allowance."
+msgstr ""
+
+#: includes/core/class-submission-test.php:194
+msgid "It compares a submission with what the same sender sent recently, which pasted text cannot stand in for."
+msgstr ""
+
+#: includes/core/class-submission-test.php:197
+msgid "It was added by another plugin, and a test cannot tell whether running it would record anything."
+msgstr ""
+
+#: includes/core/class-submission-test.php:329
+msgid "Enter a message as a visitor would send it, choose the form, and see which checks would object and why. Nothing is blocked, logged or counted."
+msgstr ""
+
+#: includes/core/class-submission-test.php:332
+msgid "Filled in from a Spam Logs entry. The log keeps the first 500 characters of a message and not the sender's name or email, so add those if the original had them; the result can differ from the original's."
+msgstr ""
+
+#: includes/core/class-submission-test.php:345
+msgid "Form"
+msgstr ""
+
+#: includes/core/class-submission-test.php:349
+msgid "Its own settings on the Per-form tab, such as its link limit, apply."
+msgstr ""
+
+#: includes/core/class-submission-test.php:351
+msgid "Name"
+msgstr ""
+
+#: includes/core/class-submission-test.php:352
+msgid "Email"
+msgstr ""
+
+#: includes/core/class-submission-test.php:353
+msgid "Phone"
+msgstr ""
+
+#: includes/core/class-submission-test.php:353
+msgid "Only some forms have a phone field. Without one, the message is searched for phone numbers."
+msgstr ""
+
+#: includes/core/class-submission-test.php:355
+msgid "Message"
+msgstr ""
+
+#: includes/core/class-submission-test.php:359
+msgid "IP address"
+msgstr ""
+
+#: includes/core/class-submission-test.php:359
+msgid "Optional. Checked against the allowlist and WordPress's Disallowed Comment Keys, as the visitor's address would be."
+msgstr ""
+
+#: includes/core/class-submission-test.php:359
+msgid "This is not a valid IP address."
+msgstr ""
+
+#: includes/core/class-submission-test.php:410
+msgid "Protection is switched off on the General tab, so nothing would be checked. This is what the checks would say if it were on."
+msgstr ""
+
+#: includes/core/class-submission-test.php:414
+msgid "This sender is on the allowlist, so a real submission would skip every check. This is what the checks would say otherwise."
+msgstr ""
+
+#. translators: 1: name of the check that decides, 2: form name.
+#: includes/core/class-submission-test.php:419
+#, php-format
+msgid "Would be blocked by %1$s on %2$s."
+msgstr ""
+
+#. translators: 1: name of the check that decides, 2: form name.
+#: includes/core/class-submission-test.php:424
+#, php-format
+msgid "%1$s would object, but %2$s is in monitor mode, so it would be let through and logged as \"Would have blocked\"."
+msgstr ""
+
+#. translators: %s: names of the checks set to Log only that would object.
+#: includes/core/class-submission-test.php:429
+#, php-format
+msgid "Only checks set to \"Log only\" would object (%s), so it would be let through and logged as \"Logged only\"."
+msgstr ""
+
+#: includes/core/class-submission-test.php:433
+msgid "None of the checks that can be tested would object. The checks marked \"Not tested\" still apply to a real submission."
+msgstr ""
+
+#: includes/core/class-submission-test.php:439
+msgid "Would block"
+msgstr ""
+
+#: includes/core/class-submission-test.php:440
+msgid "Would object (Log only)"
+msgstr ""
+
+#: includes/core/class-submission-test.php:441
+msgid "Passes"
+msgstr ""
+
+#: includes/core/class-submission-test.php:442
+msgid "Off"
+msgstr ""
+
+#: includes/core/class-submission-test.php:443
+msgid "Not tested"
+msgstr ""
+
+#: includes/core/class-submission-test.php:453
+msgid "Check"
+msgstr ""
+
+#: includes/core/class-submission-test.php:454
+msgid "Result"
+msgstr ""
+
+#: includes/core/class-submission-test.php:455
+msgid "Why"
 msgstr ""
 
 #: includes/guards/class-behavioral.php:44

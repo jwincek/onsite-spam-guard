@@ -97,7 +97,7 @@ If your site sits behind **two** proxies — Cloudflare in front of a load balan
 
 = A legitimate submission was blocked. What do I do? =
 
-By default a blocked comment or review is placed in the **spam queue** (Comments → Spam) rather than being rejected outright, so you can restore a false positive with one click — nothing is lost. Open **Spam Guard → Spam Logs** to see which guard blocked it and why, then loosen that guard on the settings page — for example, raise the link limit, lower the behavioral threshold, or add the sender to the allowlist. If you would rather reject blocked comments with an error message, enable that option under **Spam Guard → Settings → General**.
+By default a blocked comment or review is placed in the **spam queue** (Comments → Spam) rather than being rejected outright, so you can restore a false positive with one click — nothing is lost. Open **Spam Guard → Spam Logs** to see which guard blocked it and why, then loosen that guard on the settings page — for example, raise the link limit, lower the behavioral threshold, or add the sender to the allowlist. The entry's **Test** link opens **Spam Guard → Test a Submission** with the message filled in, so you can see which checks still object after a change without waiting for the next real submission. Nothing you test there is blocked or logged. If you would rather reject blocked comments with an error message, enable that option under **Spam Guard → Settings → General**.
 
 = Can I limit how often one person can submit? =
 

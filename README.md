@@ -370,6 +370,44 @@ no recorded start; the review says so and counts everything still in the log.
 With logging off nothing monitored is recorded, and the review says that too
 rather than reporting zero.
 
+### Test a submission
+
+**Spam Guard → Test a Submission** (`Core\Submission_Test`, `manage_options`)
+answers *why was this blocked?* and *would this check catch that?* without
+touching real traffic. Paste a message, optionally a name, email, phone and IP
+address, choose a form, and the page lists every check with what it would do,
+then sums up what the form's settings would do with the submission: block it
+(naming the deciding check), let it through under monitor mode, only log it
+because the checks objecting are on trial, pass it, or skip it because the
+sender is allowlisted or the form's protection is off.
+
+It never goes through `Guard_Runner::run()`, so nothing is logged,
+`simple_spam_shield_blocked` doesn't fire, and no guard's `commit()` runs. It
+calls `check( $data, $context )` itself on the checks that judge only the text,
+with the form's own thresholds: `keyword_block`, `link_limit`, `name_url`,
+`own_domain_sender`, `placeholder_phone` and `own_domain_message`, each matched
+by its exact class, so another plugin's guard that reuses a slug isn't run. The
+rest are listed as **Not tested**, with the reason:
+
+- `honeypot`, `time_gate`, `nonce` and `behavioral` judge how a browser filled
+  in the form, which pasted text can't reproduce.
+- `rate_limit` writes a transient in `check()`, so a test would spend the
+  sender's allowance.
+- `duplicate` keys on the sender's address, so a test from the admin's own
+  address would compare against the wrong history.
+- A guard another plugin registered might record something, so it isn't run.
+
+The submission is judged as an anonymous visitor's: the current user is set to
+0 for the test (`own_domain_sender` exempts logged-in users), `REMOTE_ADDR` is
+set to the IP address entered (or cleared), `X-Forwarded-For` and the user
+agent are cleared, and all of it is restored afterwards. The allowlist
+therefore checks the visitor's address and email, not the admin's.
+
+Each Spam Logs row has a **Test** action linking to the page with the entry's
+ID and a per-entry nonce; the page fills in the message, form and address from
+the row. The log keeps the first 500 characters of the content and no name or
+email, so the page says the test may differ from the original submission.
+
 ### Allowlist
 
 Submissions from allowlisted IPs or emails bypass all guards entirely. The allowlist supports exact IPs, CIDR ranges (e.g. `10.0.0.0/8`), exact email addresses, and email domain patterns (e.g. `@trusted.org`). IP detection uses the direct connection IP (`REMOTE_ADDR`) by default; the spoofable `X-Forwarded-For` header is honored only when the **Trust proxy headers** option is enabled (for sites behind a trusted reverse proxy), so a visitor cannot forge a header to spoof an allowlisted IP.
