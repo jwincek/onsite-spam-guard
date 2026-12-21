@@ -118,7 +118,7 @@ final class Abilities_API {
 			self::RECENT_BLOCKS,
 			[
 				'label'            => __( 'Recent spam blocks', 'onsite-spam-guard' ),
-				'description'      => __( 'Lists the most recent submissions the spam protection refused, or would have refused under monitor mode, newest first: when, on which form, which checks objected, and the reason given. Contains no IP addresses, user agents or submitted text.', 'onsite-spam-guard' ),
+				'description'      => __( 'Lists the most recent submissions the spam protection refused, or would have refused under monitor mode, or that only checks on trial ("Log only") objected to, newest first: when, on which form, which checks objected, and the reason given. Contains no IP addresses, user agents or submitted text.', 'onsite-spam-guard' ),
 				'category'         => self::CATEGORY,
 				'input_schema'     => self::recent_blocks_input_schema(),
 				'output_schema'    => self::recent_blocks_output_schema(),
@@ -158,7 +158,7 @@ final class Abilities_API {
 		$limit = max( 1, min( self::MAX_LIMIT, $limit ) );
 
 		$filters = [];
-		if ( isset( $input['outcome'] ) && in_array( $input['outcome'], [ Database_Manager::OUTCOME_BLOCKED, Database_Manager::OUTCOME_MONITORED ], true ) ) {
+		if ( isset( $input['outcome'] ) && in_array( $input['outcome'], Database_Manager::OUTCOMES, true ) ) {
 			$filters['outcome'] = $input['outcome'];
 		}
 
@@ -173,7 +173,7 @@ final class Abilities_API {
 	 * keys are internal; these are the public ones.
 	 *
 	 * @param array<string, mixed> $stats As returned by get_stats().
-	 * @return array{days:int,blocked:int,monitored:int,top_guard:string,top_guard_blocked:int,complete_since:string}
+	 * @return array{days:int,blocked:int,monitored:int,log_only:int,top_guard:string,top_guard_blocked:int,complete_since:string}
 	 */
 	public static function summary( array $stats ): array {
 		$complete_since = (int) ( $stats['complete_since'] ?? 0 );
@@ -182,6 +182,7 @@ final class Abilities_API {
 			'days'              => 7,
 			'blocked'           => (int) ( $stats['week_total'] ?? 0 ),
 			'monitored'         => (int) ( $stats['week_monitored'] ?? 0 ),
+			'log_only'          => (int) ( $stats['week_log_only'] ?? 0 ),
 			'top_guard'         => (string) ( $stats['top_guard'] ?? '' ),
 			'top_guard_blocked' => (int) ( $stats['top_count'] ?? 0 ),
 			'complete_since'    => $complete_since > 0 ? gmdate( 'c', $complete_since ) : '',
@@ -210,7 +211,7 @@ final class Abilities_API {
 
 		return [
 			'logged_at'      => false === $time ? '' : gmdate( 'c', $time ),
-			'outcome'        => Database_Manager::OUTCOME_MONITORED === ( $row->outcome ?? '' ) ? Database_Manager::OUTCOME_MONITORED : Database_Manager::OUTCOME_BLOCKED,
+			'outcome'        => in_array( $row->outcome ?? '', Database_Manager::OUTCOMES, true ) ? (string) $row->outcome : Database_Manager::OUTCOME_BLOCKED,
 			'context'        => (string) ( $row->context ?? '' ),
 			'guard'          => $guard,
 			'guards_matched' => $matched,
@@ -241,6 +242,11 @@ final class Abilities_API {
 					'minimum'     => 0,
 					'description' => __( 'Submissions monitor mode let through that would otherwise have been refused.', 'onsite-spam-guard' ),
 				],
+				'log_only'          => [
+					'type'        => 'integer',
+					'minimum'     => 0,
+					'description' => __( 'Submissions let through that only checks set to "Log only" objected to.', 'onsite-spam-guard' ),
+				],
 				'top_guard'         => [
 					'type'        => 'string',
 					'description' => __( 'Slug of the check that refused the most submissions, such as "honeypot" or "time_gate". Empty when nothing was refused.', 'onsite-spam-guard' ),
@@ -255,7 +261,7 @@ final class Abilities_API {
 					'description' => __( 'Empty when the counts cover the whole period. Otherwise when they begin (ISO 8601, UTC): entries logged earlier in the period were deleted by the log\'s size limit or retention setting.', 'onsite-spam-guard' ),
 				],
 			],
-			'required'             => [ 'days', 'blocked', 'monitored', 'top_guard', 'top_guard_blocked', 'complete_since' ],
+			'required'             => [ 'days', 'blocked', 'monitored', 'log_only', 'top_guard', 'top_guard_blocked', 'complete_since' ],
 			'additionalProperties' => false,
 		];
 	}
@@ -278,8 +284,8 @@ final class Abilities_API {
 				],
 				'outcome' => [
 					'type'        => 'string',
-					'enum'        => [ Database_Manager::OUTCOME_BLOCKED, Database_Manager::OUTCOME_MONITORED ],
-					'description' => __( 'Only entries with this outcome. Omit for both.', 'onsite-spam-guard' ),
+					'enum'        => Database_Manager::OUTCOMES,
+					'description' => __( 'Only entries with this outcome. Omit for all.', 'onsite-spam-guard' ),
 				],
 			],
 			'additionalProperties' => false,
@@ -306,12 +312,12 @@ final class Abilities_API {
 							'logged_at'      => [
 								'type'        => 'string',
 								'format'      => 'date-time',
-								'description' => __( 'When the submission was refused, or let through under monitor mode (ISO 8601, UTC).', 'onsite-spam-guard' ),
+								'description' => __( 'When the submission was logged (ISO 8601, UTC).', 'onsite-spam-guard' ),
 							],
 							'outcome'        => [
 								'type'        => 'string',
-								'enum'        => [ Database_Manager::OUTCOME_BLOCKED, Database_Manager::OUTCOME_MONITORED ],
-								'description' => __( '"blocked" if the submission was refused; "monitored" if monitor mode let it through.', 'onsite-spam-guard' ),
+								'enum'        => Database_Manager::OUTCOMES,
+								'description' => __( '"blocked" if the submission was refused; "monitored" if monitor mode let it through; "log_only" if only checks set to "Log only" objected, so it was let through.', 'onsite-spam-guard' ),
 							],
 							'context'        => [
 								'type'        => 'string',

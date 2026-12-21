@@ -263,19 +263,14 @@ final class Admin {
 		$guards_page = $tabs['guards']['page'];
 		add_settings_section( 'simple_spam_shield_guards', __( 'Spam guards', 'onsite-spam-guard' ), function () {
 			echo '<p>' . esc_html__( 'Enable or disable individual spam checks.', 'onsite-spam-guard' ) . '</p>';
+			echo '<p>' . esc_html__( 'A check set to "Log only" is on trial: it records the submissions it would have blocked, in the Spam Logs, but blocks nothing, while the other checks keep working as usual. Switch it to blocking once its record shows it catches spam and not people.', 'onsite-spam-guard' ) . '</p>';
 		}, $guards_page );
 
 		// The filtered definitions, so a guard registered by another plugin
 		// through simple_spam_shield_guards gets its own toggle here too.
 		$guard_defs = Guard_Runner::definitions();
 		foreach ( $guard_defs as $slug => $def ) {
-			self::add_toggle(
-				"simple_spam_shield_{$slug}_enabled",
-				$def['label'] ?? $slug,
-				$guards_page,
-				'simple_spam_shield_guards',
-				$def['enabled_by_default'] ?? true
-			);
+			self::add_guard_field( (string) $slug, (array) $def, $guards_page, 'simple_spam_shield_guards' );
 		}
 
 		self::add_number( 'simple_spam_shield_time_gate_seconds', __( 'Minimum seconds before submit', 'onsite-spam-guard' ), $guards_page, 'simple_spam_shield_guards', 3, 1, 30, __( 'seconds', 'onsite-spam-guard' ) );
@@ -690,7 +685,26 @@ final class Admin {
 			echo '</p>';
 		}
 
-		if ( '' !== $from && ( $stats['week_total'] > 0 || $stats['week_monitored'] > 0 ) ) {
+		if ( $stats['week_log_only'] > 0 ) {
+			echo '<p class="description">';
+			if ( '' === $from ) {
+				printf(
+					/* translators: %d: submissions in the last 7 days that only checks set to "Log only" objected to. */
+					esc_html__( 'Objected to in the last 7 days only by checks set to "Log only", and let through: %d.', 'onsite-spam-guard' ),
+					absint( $stats['week_log_only'] )
+				);
+			} else {
+				printf(
+					/* translators: 1: date and time the complete count begins, 2: submissions since then that only checks set to "Log only" objected to. */
+					esc_html__( 'Objected to since %1$s only by checks set to "Log only", and let through: %2$d.', 'onsite-spam-guard' ),
+					esc_html( $from ),
+					absint( $stats['week_log_only'] )
+				);
+			}
+			echo '</p>';
+		}
+
+		if ( '' !== $from && ( $stats['week_total'] > 0 || $stats['week_monitored'] > 0 || $stats['week_log_only'] > 0 ) ) {
 			echo '<p class="description">';
 			if ( 'cap' === $stats['partial'] ) {
 				printf(
@@ -752,6 +766,105 @@ final class Admin {
 				checked( get_option( $option, $default ), true, false )
 			);
 		}, $page, $section );
+	}
+
+	/**
+	 * Register a guard's two settings — enabled, and log only — and the one
+	 * field that shows them, with what a check on trial has caught so far.
+	 *
+	 * @param string               $slug    Guard slug.
+	 * @param array<string, mixed> $def     Guard definition.
+	 * @param string               $page    Settings page.
+	 * @param string               $section Settings section.
+	 */
+	private static function add_guard_field( string $slug, array $def, string $page, string $section ): void {
+		$enabled          = "simple_spam_shield_{$slug}_enabled";
+		$log_only         = Guard_Runner::log_only_option( $slug );
+		$enabled_default  = (bool) ( $def['enabled_by_default'] ?? true );
+		$log_only_default = Guard_Runner::log_only_by_default( $def );
+
+		foreach ( [
+			$enabled  => $enabled_default,
+			$log_only => $log_only_default,
+		] as $option => $default ) {
+			register_setting( 'onsite-spam-guard', $option, [
+				'type'              => 'boolean',
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'default'           => $default,
+			] );
+		}
+
+		add_settings_field( $enabled, (string) ( $def['label'] ?? $slug ), function () use ( $slug, $def, $enabled, $log_only, $enabled_default, $log_only_default ) {
+			$is_enabled  = (bool) get_option( $enabled, $enabled_default );
+			$is_log_only = (bool) get_option( $log_only, $log_only_default );
+
+			printf(
+				'<label><input type="checkbox" name="%s" id="%s" value="1" %s> %s</label> &nbsp; ',
+				esc_attr( $enabled ),
+				esc_attr( $enabled ),
+				checked( $is_enabled, true, false ),
+				esc_html__( 'Enabled', 'onsite-spam-guard' )
+			);
+			printf(
+				'<label><input type="checkbox" name="%s" value="1" %s> %s</label>',
+				esc_attr( $log_only ),
+				checked( $is_log_only, true, false ),
+				esc_html__( 'Log only', 'onsite-spam-guard' )
+			);
+
+			if ( ! empty( $def['description'] ) && is_string( $def['description'] ) ) {
+				echo '<p class="description">' . esc_html( $def['description'] ) . '</p>';
+			}
+
+			if ( $is_enabled && $is_log_only ) {
+				echo '<p class="description">' . wp_kses( self::trial_record( $slug ), [ 'a' => [ 'href' => [] ] ] ) . '</p>';
+			}
+		}, $page, $section, [ 'label_for' => $enabled ] );
+	}
+
+	/**
+	 * What a check on trial has caught so far: the submissions only it (or
+	 * only checks on trial) objected to that are still in the log, and the
+	 * owner's own spam or not-spam decisions on responses it flagged.
+	 *
+	 * @param string $slug Guard slug.
+	 * @return string HTML: plain text and at most one link.
+	 */
+	private static function trial_record( string $slug ): string {
+		static $logged = null;
+		$logged      ??= Database_Manager::log_only_by_guard();
+
+		$count = (int) ( $logged[ $slug ] ?? 0 );
+		$link  = '';
+
+		if ( ! (bool) get_option( 'simple_spam_shield_log_blocked', true ) ) {
+			$text = esc_html__( 'Logging is off, so nothing it catches is recorded. Turn logging on in the Logging tab to see its record.', 'onsite-spam-guard' );
+		} elseif ( 0 === $count ) {
+			$text = esc_html__( 'Nothing logged yet: no submission still in the log was objected to by this check alone.', 'onsite-spam-guard' );
+		} else {
+			$text = sprintf(
+				/* translators: %d: number of log entries. */
+				esc_html( _n( 'Logged %d submission that blocking with this check would have stopped.', 'Logged %d submissions that blocking with this check would have stopped.', $count, 'onsite-spam-guard' ) ),
+				$count
+			);
+			$link = ' <a href="' . esc_url( admin_url( 'admin.php?page=onsite-spam-guard-spam-logs&filter_outcome=' . Database_Manager::OUTCOME_LOG_ONLY ) ) . '">' . esc_html__( 'View them', 'onsite-spam-guard' ) . '</a>';
+		}
+
+		$guards   = Decisions::totals()['guards'];
+		$counts   = isset( $guards[ $slug ] ) && is_array( $guards[ $slug ] ) ? $guards[ $slug ] : [];
+		$spam     = max( 0, (int) ( $counts[ Decisions::SPAM ] ?? 0 ) );
+		$not_spam = max( 0, (int) ( $counts[ Decisions::NOT_SPAM ] ?? 0 ) );
+
+		if ( $spam + $not_spam > 0 ) {
+			$text .= ' ' . sprintf(
+				/* translators: 1: responses marked as spam, 2: responses marked as not spam. */
+				esc_html__( 'Of the Jetpack responses it flagged, you marked %1$d as spam and %2$d as not spam.', 'onsite-spam-guard' ),
+				$spam,
+				$not_spam
+			);
+		}
+
+		return $text . $link;
 	}
 
 	/**

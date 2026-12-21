@@ -73,7 +73,7 @@ final class GuardRegistrationTest extends TestCase {
 		$defs = Guard_Runner::definitions();
 
 		$this->assertArrayHasKey( 'honeypot', $defs );
-		$this->assertSame( 8, count( $defs ) );
+		$this->assertSame( 12, count( $defs ) );
 		// Every built-in carries the class that implements it.
 		foreach ( $defs as $slug => $def ) {
 			$this->assertArrayHasKey( 'class', $def, "guard {$slug} has no class" );
@@ -225,7 +225,7 @@ final class GuardRegistrationTest extends TestCase {
 		add_filter( 'simple_spam_shield_guards', static fn() => 'not an array' );
 		Guard_Runner::init();
 
-		$this->assertSame( 8, count( Guard_Runner::definitions() ) );
+		$this->assertSame( 12, count( Guard_Runner::definitions() ) );
 
 		// The honeypot still blocks, so protection was not lost.
 		$this->assertInstanceOf(

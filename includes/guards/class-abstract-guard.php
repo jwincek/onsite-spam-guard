@@ -43,6 +43,16 @@ abstract class Abstract_Guard implements Guard_Interface {
 	public function commit( array $data, string $context ): void {} // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Deliberate no-op default for guards that hold no state.
 
 	/**
+	 * The site's own host name, lower-cased and without a leading "www.", for
+	 * the guards that look for it. Empty if home_url() has no host.
+	 */
+	protected static function site_host(): string {
+		$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+
+		return str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host;
+	}
+
+	/**
 	 * Helper: build a WP_Error for a failed guard.
 	 */
 	protected function fail( string $message ): \WP_Error {

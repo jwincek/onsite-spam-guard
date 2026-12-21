@@ -23,7 +23,13 @@ final class Database_Manager {
 
 	/** A submission that would have been refused, but was let through under monitor mode. */
 	public const OUTCOME_MONITORED = 'monitored';
-	private const STATS_KEY        = 'simple_spam_shield_stats';
+
+	/** A submission let through that only guards in log-only mode objected to. */
+	public const OUTCOME_LOG_ONLY = 'log_only';
+
+	/** Every outcome a log row can record. */
+	public const OUTCOMES   = [ self::OUTCOME_BLOCKED, self::OUTCOME_MONITORED, self::OUTCOME_LOG_ONLY ];
+	private const STATS_KEY = 'simple_spam_shield_stats';
 
 	/** Option: the most entries the log keeps (0 = no limit). */
 	public const MAX_ENTRIES_KEY = 'simple_spam_shield_log_max_entries';
@@ -99,10 +105,11 @@ final class Database_Manager {
 			'blocked_at'     => current_time( 'mysql', true ),
 			'guard'          => sanitize_text_field( $entry['guard'] ?? '' ),
 			'guards_matched' => sanitize_text_field( $entry['guards_matched'] ?? '' ),
-			// Whether the submission was actually refused, or only would have
-			// been under monitor mode. Existing rows default to 'blocked', which
-			// is what every row written before 1.6.0 was.
-			'outcome'        => self::OUTCOME_MONITORED === ( $entry['outcome'] ?? '' ) ? self::OUTCOME_MONITORED : self::OUTCOME_BLOCKED,
+			// Whether the submission was actually refused, would have been under
+			// monitor mode, or was objected to only by a check in log-only mode.
+			// Existing rows default to 'blocked', which is what every row
+			// written before 1.6.0 was.
+			'outcome'        => in_array( $entry['outcome'] ?? '', self::OUTCOMES, true ) ? $entry['outcome'] : self::OUTCOME_BLOCKED,
 			'context'        => sanitize_text_field( $entry['context'] ?? '' ),
 			'reason'         => sanitize_textarea_field( $entry['reason'] ?? '' ),
 			'content'        => wp_kses_post( mb_substr( $entry['content'] ?? '', 0, 500 ) ),
@@ -218,7 +225,7 @@ final class Database_Manager {
 			$clauses[] = 'context = %s';
 			$params[]  = (string) $filters['context'];
 		}
-		if ( ! empty( $filters['outcome'] ) && in_array( $filters['outcome'], [ self::OUTCOME_BLOCKED, self::OUTCOME_MONITORED ], true ) ) {
+		if ( ! empty( $filters['outcome'] ) && in_array( $filters['outcome'], self::OUTCOMES, true ) ) {
 			$clauses[] = 'outcome = %s';
 			$params[]  = (string) $filters['outcome'];
 		}
@@ -321,11 +328,11 @@ final class Database_Manager {
 	 * `complete_since` is when the complete counts begin, and `partial` says
 	 * why: 'cap' or 'retention'. Otherwise they are 0 and ''.
 	 *
-	 * @return array{week_total:int,week_monitored:int,top_guard:string,top_count:int,complete_since:int,partial:string}
+	 * @return array{week_total:int,week_monitored:int,week_log_only:int,top_guard:string,top_count:int,complete_since:int,partial:string}
 	 */
 	public static function get_stats(): array {
 		$cached = get_transient( self::STATS_KEY );
-		if ( is_array( $cached ) && isset( $cached['partial'] ) ) {
+		if ( is_array( $cached ) && isset( $cached['partial'], $cached['week_log_only'] ) ) {
 			return $cached;
 		}
 
@@ -368,6 +375,14 @@ final class Database_Manager {
 			)
 		);
 
+		$week_log_only = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(id) FROM {$table} WHERE blocked_at >= %s AND outcome = %s", // phpcs:ignore WordPress.DB.PreparedSQL
+				$since,
+				self::OUTCOME_LOG_ONLY
+			)
+		);
+
 		$top = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT guard, COUNT(id) AS hits FROM {$table} WHERE blocked_at >= %s AND outcome = %s GROUP BY guard ORDER BY hits DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL
@@ -379,6 +394,7 @@ final class Database_Manager {
 		$stats = [
 			'week_total'     => $week_total,
 			'week_monitored' => $week_monitored,
+			'week_log_only'  => $week_log_only,
 			'top_guard'      => $top->guard ?? '',
 			'top_count'      => isset( $top->hits ) ? (int) $top->hits : 0,
 			'complete_since' => '' === $partial ? 0 : $from,
@@ -425,6 +441,38 @@ final class Database_Manager {
 		$counts = [];
 		foreach ( (array) $rows as $row ) {
 			$counts[ (string) $row->guard ] = (int) $row->hits;
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * Count, for each guard in log-only mode, the submissions still in the log
+	 * that only checks in log-only mode objected to — what switching the
+	 * guard on would newly have blocked.
+	 *
+	 * Rows are grouped by their list of matched guards in SQL, which yields a
+	 * handful of combinations however long the log is, then split here.
+	 *
+	 * @return array<string, int> Guard slug => count.
+	 */
+	public static function log_only_by_guard(): array {
+		global $wpdb;
+
+		$table = self::table_name();
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT guards_matched, COUNT(id) AS hits FROM {$table} WHERE outcome = %s GROUP BY guards_matched", // phpcs:ignore WordPress.DB.PreparedSQL
+				self::OUTCOME_LOG_ONLY
+			)
+		);
+
+		$counts = [];
+		foreach ( (array) $rows as $row ) {
+			foreach ( array_filter( explode( ',', (string) $row->guards_matched ) ) as $slug ) {
+				$counts[ $slug ] = ( $counts[ $slug ] ?? 0 ) + (int) $row->hits;
+			}
 		}
 
 		return $counts;

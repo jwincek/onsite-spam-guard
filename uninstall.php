@@ -59,6 +59,10 @@ function simple_spam_shield_uninstall_site(): void {
 		'simple_spam_shield_rate_limit_window_seconds',
 		'simple_spam_shield_behavioral_enabled',
 		'simple_spam_shield_behavioral_threshold',
+		'simple_spam_shield_name_url_enabled',
+		'simple_spam_shield_own_domain_sender_enabled',
+		'simple_spam_shield_placeholder_phone_enabled',
+		'simple_spam_shield_own_domain_message_enabled',
 		'simple_spam_shield_log_blocked',
 		'simple_spam_shield_log_retention_days',
 		'simple_spam_shield_log_max_entries',
@@ -85,6 +89,13 @@ function simple_spam_shield_uninstall_site(): void {
 	$wpdb->query(
 		"DELETE FROM {$wpdb->options}
 		  WHERE option_name LIKE 'simple\_spam\_shield\_%\_\_%'"
+	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+	// Every guard's "Log only" setting, built-in or registered by another
+	// plugin: one per guard, so likewise matched by suffix.
+	$wpdb->query(
+		"DELETE FROM {$wpdb->options}
+		  WHERE option_name LIKE 'simple\_spam\_shield\_%\_log\_only'"
 	); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 	// 4. Clean up every transient the plugin creates. Matching on the shared

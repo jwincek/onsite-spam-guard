@@ -156,6 +156,8 @@ switch ( $mode ) {
 		Admin::render_settings_page();
 		$settings = (string) ob_get_clean();
 		$check( str_contains( $settings, 'simple_spam_shield_monitor_mode' ), 'the settings page renders its fields' );
+		$check( 1 === preg_match( '/name="simple_spam_shield_placeholder_phone_log_only" value="1"\s+checked/', $settings ) && 1 === preg_match( '/name="simple_spam_shield_name_url_log_only" value="1"\s+>/', $settings ), 'the Guards tab shows each check\'s Log only setting, on for the checks that start on trial' );
+		$check( str_contains( $settings, 'Nothing logged yet' ), 'and what a check on trial has caught so far' );
 
 		$open_page( 'onsite-spam-guard-spam-logs' );
 		ob_start();
@@ -204,6 +206,25 @@ switch ( $mode ) {
 		Monitor_Review::enforce( 'comment' );
 		$check( 'enforce' === get_option( $mode ) && false === get_option( $since ), 'enforcing it from the review stores enforce and clears the start time' );
 		delete_option( $mode );
+
+		// Checks on trial (#75). Activation stored each check's defaults.
+		$check( (bool) get_option( Guard_Runner::log_only_option( 'placeholder_phone' ) ) && false === (bool) get_option( Guard_Runner::log_only_option( 'name_url' ) ), 'activation puts the new checks on trial, except the link-in-a-name check' );
+		$verdict = Guard_Runner::run( array_merge( $submission( $token ), [ 'content' => 'Please call me back on 2102102101.' ] ), 'comment' );
+		$row     = $latest_row();
+		$check( true === $verdict, 'a placeholder phone number, checked on trial, is let through' );
+		$check( null !== $row && 'log_only' === $row['outcome'] && 'placeholder_phone' === $row['guard'], 'and logged as log only' );
+
+		// The rest add blocked rows the abilities stage would count; remove them.
+		global $wpdb;
+		$kept = (int) $wpdb->get_var( "SELECT MAX(id) FROM {$log_table}" );
+		update_option( Guard_Runner::log_only_option( 'placeholder_phone' ), false );
+		$verdict = Guard_Runner::run( array_merge( $submission( $token ), [ 'content' => 'Or try 3103103101 instead.' ] ), 'comment' );
+		update_option( Guard_Runner::log_only_option( 'placeholder_phone' ), true );
+		$check( is_wp_error( $verdict ) && 'placeholder_phone' === ( $latest_row()['guard'] ?? '' ), 'switched to blocking, the same check blocks' );
+
+		$verdict = Guard_Runner::run( array_merge( $submission( $token ), [ 'author' => 'https://seo.example', 'content' => 'A third comment.' ] ), 'comment' );
+		$check( is_wp_error( $verdict ) && 'name_url' === ( $latest_row()['guard'] ?? '' ), 'a link in the name is blocked from the start' );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		break;
 
 	/*
@@ -277,10 +298,11 @@ switch ( $mode ) {
 		// The spam log page cached it in 'admin', before anything was logged.
 		Database_Manager::flush_stats();
 		$stats = wp_get_ability( $names[0] )->execute();
-		$check( is_array( $stats ) && 1 === $stats['blocked'] && 1 === $stats['monitored'], 'stats passes core output validation and counts the log' );
+		$check( is_array( $stats ) && 1 === $stats['blocked'] && 1 === $stats['monitored'] && 1 === $stats['log_only'], 'stats passes core output validation and counts the log' );
 
 		$recent = wp_get_ability( $names[1] )->execute( [ 'limit' => 5 ] );
-		$check( is_array( $recent ) && 2 === count( $recent['entries'] ), 'recent-blocks passes core output validation and lists the log' );
+		$check( is_array( $recent ) && 3 === count( $recent['entries'] ), 'recent-blocks passes core output validation and lists the log' );
+		$check( is_array( $recent ) && in_array( 'log_only', array_column( $recent['entries'], 'outcome' ), true ), 'including the entry from a check on trial' );
 
 		$flat = (string) wp_json_encode( $recent );
 		$check( ! str_contains( $flat, '192.0.2.10' ) && ! str_contains( $flat, 'smoke@example.com' ) && ! str_contains( $flat, 'second section' ), 'and carries no IP address, email or submitted text' );

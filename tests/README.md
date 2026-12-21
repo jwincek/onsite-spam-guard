@@ -17,8 +17,8 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 
 | Area | Files |
 | --- | --- |
-| The pipeline | `EvaluateAllGuardsTest` — every enabled guard is evaluated, the highest-weight objection is the verdict, and `commit()` runs only on acceptance · `GuardRegistrationTest` — guards registered by other plugins through `simple_spam_shield_guards`, and malformed ones refused · `MonitorModeTest` — monitor mode site-wide and per form · `MonitorReviewTest` — the review of a monitored form and "Enforce this form" · `DecisionsTest` — `Guard_Runner::last_result()`, the verdict stored on each Jetpack response, the owner's decisions counted against it, and what the admin screens say about them |
-| Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
+| The pipeline | `EvaluateAllGuardsTest` — every enabled guard is evaluated, the highest-weight objection is the verdict, and `commit()` runs only on acceptance · `GuardRegistrationTest` — guards registered by other plugins through `simple_spam_shield_guards`, and malformed ones refused · `MonitorModeTest` — monitor mode site-wide and per form · `MonitorReviewTest` — the review of a monitored form and "Enforce this form" · `DecisionsTest` — `Guard_Runner::last_result()`, the verdict stored on each Jetpack response, the owner's decisions counted against it, and what the admin screens say about them · `LogOnlyTest` — guards set to Log only: logged but never blocking, beside the guards that do, and what the log, decisions and abilities make of it |
+| Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `StructuralChecksTest` — a link in the name, a sender at the site's own domain, placeholder phone numbers and the site's own address in the message · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
 | Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
 | Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` |
@@ -69,7 +69,8 @@ directly. Reset the ones a test uses in `setUp()`:
 | `options` | `get_option()`, `update_option()`, `add_option()`, `delete_option()` |
 | `transients`, `transient_expirations` | the transient functions; the expiration each `set_transient()` asked for |
 | `caps` | `current_user_can()` for the current user |
-| `user_caps`, `users`, `user_id` | `user_can()`, `get_userdata()`, `get_current_user_id()` |
+| `user_caps`, `users`, `user_id` | `user_can()`, `get_userdata()`, `get_current_user_id()`, and `is_user_logged_in()` (a user ID above 0) |
+| `home_url` | `home_url()`; unset, the site is `https://site.test` |
 | `filters`, `actions` | `add_filter()` / `apply_filters()` and `add_action()` / `do_action()`: callbacks are recorded and run |
 | `doing_it_wrong` | each `_doing_it_wrong()` call, so a test can assert one was raised |
 | `log_rows` | rows passed to `$wpdb->insert()` |

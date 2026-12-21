@@ -90,7 +90,19 @@ final class Decisions {
 			return false;
 		}
 
-		$guards = array_values( array_filter( array_map( 'sanitize_key', (array) ( $result['guards'] ?? [] ) ) ) );
+		// Checks in log-only mode are counted with the rest: the owner's
+		// decision on a submission one of them flagged is exactly the evidence
+		// needed before switching it on.
+		$guards = array_values(
+			array_unique(
+				array_filter(
+					array_map(
+						'sanitize_key',
+						array_merge( (array) ( $result['guards'] ?? [] ), (array) ( $result['log_only'] ?? [] ) )
+					)
+				)
+			)
+		);
 
 		update_post_meta( $post_id, self::META_VERDICT, $outcome );
 		if ( $guards ) {

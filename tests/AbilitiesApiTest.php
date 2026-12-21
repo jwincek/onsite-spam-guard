@@ -135,6 +135,7 @@ final class AbilitiesApiTest extends TestCase {
 		$GLOBALS['simple_spam_shield_test_transients']['simple_spam_shield_stats'] = [
 			'week_total'     => 12,
 			'week_monitored' => 3,
+			'week_log_only'  => 4,
 			'top_guard'      => 'time_gate',
 			'top_count'      => 9,
 			'complete_since' => 0,
@@ -146,6 +147,7 @@ final class AbilitiesApiTest extends TestCase {
 				'days'              => 7,
 				'blocked'           => 12,
 				'monitored'         => 3,
+				'log_only'          => 4,
 				'top_guard'         => 'time_gate',
 				'top_guard_blocked' => 9,
 				'complete_since'    => '',
@@ -167,6 +169,7 @@ final class AbilitiesApiTest extends TestCase {
 				'days'              => 7,
 				'blocked'           => 0,
 				'monitored'         => 0,
+				'log_only'          => 0,
 				'top_guard'         => '',
 				'top_guard_blocked' => 0,
 				'complete_since'    => '',

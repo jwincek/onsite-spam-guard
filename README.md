@@ -49,8 +49,39 @@ uninstall.php            → Clean deletion of all plugin data
 | **Link limit** | 70 | On | Flags submissions containing too many distinct URLs (configurable, default 3; a form can bring its own, such as 10 for WP Job Manager listings) |
 | **Keyword block** | 60 | On | Rejects submissions matching blocked keywords or phrases |
 | **Behavioral analysis** | 55 | Off | Scores mouse movements, clicks, and time-on-page to detect bot-like interaction patterns |
+| **Link in a name** | 65 | On | Rejects a name field holding a link or markup: a scheme, a bare `www.` host, an `<a>` tag or BBCode `[url]`. No person's name does |
+| **Sender at the site's own domain** | 50 | Log only | Flags an anonymous submission from an email address at the site's own domain (`www.` ignored), which outreach uses to look internal. Logged-in users are exempt; an owner testing while logged out belongs on the allowlist |
+| **Placeholder phone number** | 45 | Log only | Flags a North American number nobody has: the 555 exchange, a repeated block of digits (one digit throughout, `2102102101`, `1212121234`, `4567845678`), or a run in sequence either way. Reads the integration's `phone` field when it passes one, the content otherwise; a number after another country's code is skipped |
+| **Site's own address in the message** | 40 | Log only | Flags a message naming the site's own domain as a whole word ("I just visited example.com"). A link to a page on the site, an email address at the domain and longer hosts containing it are not counted |
 
 Every enabled guard evaluates every submission, in descending weight order. The highest-weight objection is the verdict, and every guard that objected is logged. All can be toggled individually from the admin settings page, and their thresholds overridden per form. Definitions (weights, defaults, thresholds) live in `config/guards.json`.
+
+### Log only
+
+Any guard can be set to **Log only** on the Guards tab, a second checkbox next
+to its on/off toggle. A guard on trial is evaluated and recorded but never
+blocks: the other guards keep working, so a new check can be tried against
+real traffic without monitoring the whole form. The last three guards above
+ship in this state (`log_only_by_default` in their definitions); the option is
+`simple_spam_shield_<slug>_log_only`, and it applies only while the guard is
+enabled.
+
+When only guards on trial object, the submission is accepted and committed
+like a clean one, and logged with `outcome = 'log_only'`, every objecting
+trial guard in `guards_matched` and the reason of the highest-weight one. When
+a working guard also objects, the row is the ordinary blocked or monitored
+one and lists the working guards only — enforcing the trial guard would have
+changed nothing for that submission. `simple_spam_shield_blocked` does not
+fire for a log-only pass.
+
+Either way `Guard_Runner::last_result()` lists the trial guards that objected
+in `log_only`, and a Jetpack response's stored guards include them, so the
+owner's spam / not-spam decisions count for them too. The Guards tab shows,
+under each guard on trial, how many logged submissions only trial guards
+objected to (`Database_Manager::log_only_by_guard()`) with a link to them, and
+how many of the Jetpack responses it flagged the owner marked spam and not
+spam: the evidence for switching it to blocking. `Guard_Runner::is_log_only()`
+says whether a guard is on trial.
 
 ## How It Works
 
@@ -180,6 +211,7 @@ reads the form's tag types via `scan_form_tags()`:
 | `content` | `textarea` + `text` |
 | `author` | first `text` |
 | `email` | first `email` |
+| `phone` | every `tel`, one per line — read by the placeholder-phone guard, not screened as content |
 
 `text` is included in content on purpose: the default template's `your-subject`
 is a plain text field, and a subject line is a real spam vector. `url` and `tel`
@@ -333,7 +365,7 @@ submissions; this applies it more broadly, and without the Akismet dependency Je
 
 ### Logging
 
-Blocked submissions — and, under monitor mode, ones that would have been blocked — are logged to a custom database table (`wp_simple_spam_shield_spam_logs`) with the time, the deciding guard and every guard that matched, the outcome (`blocked` or `monitored`), context, reason, content excerpt, IP, and user agent. The **Spam Guard → Spam Logs** admin page provides a paginated, sortable `WP_List_Table` that can be filtered by guard, by context and by outcome, labels monitored rows "Would have blocked", shows a user-agent column, and offers individual and bulk delete. A cached 7-day summary above the list gives the blocked count and most active guard, and separately the count monitor mode let through. Logging can be disabled from the settings page, and a configurable retention window (default 30 days) prunes old rows daily via WP-Cron.
+Blocked submissions — and, under monitor mode, ones that would have been blocked — are logged to a custom database table (`wp_simple_spam_shield_spam_logs`) with the time, the deciding guard and every guard that matched, the outcome (`blocked`, `monitored`, or `log_only` when only guards on trial objected), context, reason, content excerpt, IP, and user agent. The **Spam Guard → Spam Logs** admin page provides a paginated, sortable `WP_List_Table` that can be filtered by guard, by context and by outcome, labels monitored rows "Would have blocked" and log-only rows "Logged only (check on trial)", shows a user-agent column, and offers individual and bulk delete. A cached 7-day summary above the list gives the blocked count and most active guard, and separately the counts monitor mode and guards on trial let through. Logging can be disabled from the settings page, and a configurable retention window (default 30 days) prunes old rows daily via WP-Cron.
 
 **Size limit.** The log also keeps at most the newest 50,000 entries
 (`simple_spam_shield_log_max_entries`, on the Logging tab; 0 for no limit;
@@ -361,8 +393,8 @@ abilities in the `onsite-spam-guard` category:
 
 | Ability | Input | Output |
 | --- | --- | --- |
-| `onsite-spam-guard/stats` | none | `{ days, blocked, monitored, top_guard, top_guard_blocked }` — the cached 7-day summary |
-| `onsite-spam-guard/recent-blocks` | `{ limit?: 1–100 (default 20), outcome?: "blocked" \| "monitored" }` | `{ entries: [ { logged_at, outcome, context, guard, guards_matched[], reason } ], total }`, newest first |
+| `onsite-spam-guard/stats` | none | `{ days, blocked, monitored, log_only, top_guard, top_guard_blocked, complete_since }` — the cached 7-day summary |
+| `onsite-spam-guard/recent-blocks` | `{ limit?: 1–100 (default 20), outcome?: "blocked" \| "monitored" \| "log_only" }` | `{ entries: [ { logged_at, outcome, context, guard, guards_matched[], reason } ], total }`, newest first |
 
 Both require `manage_options`, the capability the Spam Logs screen needs, and
 are annotated `readonly`, `idempotent` and not `destructive`. On WordPress 7.2

@@ -35,15 +35,24 @@ final class Guard_Runner {
 	 * What the most recent run() decided, for integrations that record it
 	 * against the submission, such as a Jetpack response.
 	 *
-	 * @var array{outcome: string, guards: list<string>, context: string}|null
+	 * @var array{outcome: string, guards: list<string>, log_only: list<string>, context: string}|null
 	 */
 	private static ?array $last_result = null;
+
+	/**
+	 * Slug => whether the guard starts in log-only mode, from each
+	 * definition's `log_only_by_default`. Filled by init().
+	 *
+	 * @var array<string, bool>
+	 */
+	private static array $log_only_defaults = [];
 
 	/**
 	 * Initialize: register all guards defined in config/guards.json.
 	 */
 	public static function init(): void {
-		self::$guards = []; // Idempotent: re-initializing replaces, never appends.
+		self::$guards            = []; // Idempotent: re-initializing replaces, never appends.
+		self::$log_only_defaults = [];
 
 		foreach ( self::definitions() as $slug => $def ) {
 			$class = $def['class'] ?? null;
@@ -70,7 +79,8 @@ final class Guard_Runner {
 				continue;
 			}
 
-			self::$guards[] = new $class( (string) $slug, $def );
+			self::$guards[]                            = new $class( (string) $slug, $def );
+			self::$log_only_defaults[ (string) $slug ] = ! empty( $def['log_only_by_default'] );
 		}
 
 		// Sort by weight descending (highest priority first).
@@ -93,14 +103,18 @@ final class Guard_Runner {
 	 */
 	public static function definitions(): array {
 		$builtin_classes = [
-			'honeypot'      => \Simple_Spam_Shield\Guards\Honeypot::class,
-			'time_gate'     => \Simple_Spam_Shield\Guards\Time_Gate::class,
-			'nonce'         => \Simple_Spam_Shield\Guards\Nonce::class,
-			'link_limit'    => \Simple_Spam_Shield\Guards\Link_Limit::class,
-			'keyword_block' => \Simple_Spam_Shield\Guards\Keyword_Block::class,
-			'duplicate'     => \Simple_Spam_Shield\Guards\Duplicate::class,
-			'rate_limit'    => \Simple_Spam_Shield\Guards\Rate_Limit::class,
-			'behavioral'    => \Simple_Spam_Shield\Guards\Behavioral::class,
+			'honeypot'           => \Simple_Spam_Shield\Guards\Honeypot::class,
+			'time_gate'          => \Simple_Spam_Shield\Guards\Time_Gate::class,
+			'nonce'              => \Simple_Spam_Shield\Guards\Nonce::class,
+			'link_limit'         => \Simple_Spam_Shield\Guards\Link_Limit::class,
+			'keyword_block'      => \Simple_Spam_Shield\Guards\Keyword_Block::class,
+			'duplicate'          => \Simple_Spam_Shield\Guards\Duplicate::class,
+			'rate_limit'         => \Simple_Spam_Shield\Guards\Rate_Limit::class,
+			'behavioral'         => \Simple_Spam_Shield\Guards\Behavioral::class,
+			'name_url'           => \Simple_Spam_Shield\Guards\Name_Url::class,
+			'own_domain_sender'  => \Simple_Spam_Shield\Guards\Own_Domain_Sender::class,
+			'placeholder_phone'  => \Simple_Spam_Shield\Guards\Placeholder_Phone::class,
+			'own_domain_message' => \Simple_Spam_Shield\Guards\Own_Domain_Message::class,
 		];
 
 		$definitions = [];
@@ -125,6 +139,10 @@ final class Guard_Runner {
 		 *   weight             Higher runs first; the highest-weight failure
 		 *                      decides the outcome and the visitor's message.
 		 *   enabled_by_default Whether the toggle starts on.
+		 *   log_only_by_default
+		 *                      Whether the guard starts in log-only mode: its
+		 *                      objections are logged but block nothing, so a
+		 *                      site can trial it first. Since 1.8.0.
 		 *
 		 * Any other keys are handed to the guard's constructor as its config.
 		 *
@@ -175,6 +193,8 @@ final class Guard_Runner {
 		$verdict = null;
 		$matched = [];
 		$enabled = [];
+		$trial   = null;
+		$on_try  = [];
 
 		foreach ( self::$guards as $guard ) {
 			if ( ! $guard->is_enabled() ) {
@@ -193,6 +213,14 @@ final class Guard_Runner {
 				continue;
 			}
 
+			// A guard in log-only mode is on trial: its objection is recorded,
+			// but it neither blocks nor counts towards the verdict.
+			if ( self::is_log_only( $guard->get_slug() ) ) {
+				$on_try[] = $guard->get_slug();
+				$trial  ??= $result;
+				continue;
+			}
+
 			$matched[] = $guard->get_slug();
 
 			// The highest-weight failure decides the outcome and the message.
@@ -205,11 +233,19 @@ final class Guard_Runner {
 		// ones holding state record it. Doing this only now is the whole point —
 		// a guard must not record a submission that some later guard rejects.
 		if ( null === $verdict ) {
+			// Only checks on trial objected. Log what they would have caught,
+			// so the site owner can judge them before switching them on. A
+			// submission that a working guard also objected to is not logged
+			// this way: enforcing the trial check would change nothing for it.
+			if ( null !== $trial ) {
+				self::log_block( $on_try[0], $context, $trial->get_error_message(), $data, $on_try, Database_Manager::OUTCOME_LOG_ONLY );
+			}
+
 			foreach ( $enabled as $guard ) {
 				$guard->commit( $data, $context );
 			}
 
-			self::remember( self::RESULT_PASSED, [], $context );
+			self::remember( self::RESULT_PASSED, [], $context, $on_try );
 			return true;
 		}
 
@@ -226,12 +262,12 @@ final class Guard_Runner {
 				$guard->commit( $data, $context );
 			}
 
-			self::remember( Database_Manager::OUTCOME_MONITORED, $matched, $context );
+			self::remember( Database_Manager::OUTCOME_MONITORED, $matched, $context, $on_try );
 			return true;
 		}
 
 		self::log_block( $matched[0], $context, $verdict->get_error_message(), $data, $matched );
-		self::remember( Database_Manager::OUTCOME_BLOCKED, $matched, $context );
+		self::remember( Database_Manager::OUTCOME_BLOCKED, $matched, $context, $on_try );
 
 		/**
 		 * Fires when a submission has been blocked.
@@ -265,11 +301,12 @@ final class Guard_Runner {
 	 *
 	 * The outcome is blocked, monitored, passed, allowlisted or off; guards
 	 * lists every guard that objected, in weight order (empty unless blocked
-	 * or monitored). Null before any run(). An integration that records the
-	 * verdict against what it saves — a Jetpack response, say — reads this
-	 * right after calling run().
+	 * or monitored), and log_only every guard in log-only mode that objected
+	 * (which never affects the outcome). Null before any run(). An
+	 * integration that records the verdict against what it saves — a Jetpack
+	 * response, say — reads this right after calling run().
 	 *
-	 * @return array{outcome: string, guards: list<string>, context: string}|null
+	 * @return array{outcome: string, guards: list<string>, log_only: list<string>, context: string}|null
 	 */
 	public static function last_result(): ?array {
 		return self::$last_result;
@@ -278,16 +315,46 @@ final class Guard_Runner {
 	/**
 	 * Note what run() decided, for last_result().
 	 *
-	 * @param string   $outcome One of the RESULT_* or OUTCOME_* values.
-	 * @param string[] $guards  Guards that objected.
-	 * @param string   $context Submission context.
+	 * @param string   $outcome  One of the RESULT_* or OUTCOME_* values.
+	 * @param string[] $guards   Guards that objected.
+	 * @param string   $context  Submission context.
+	 * @param string[] $log_only Guards in log-only mode that objected.
 	 */
-	private static function remember( string $outcome, array $guards, string $context ): void {
+	private static function remember( string $outcome, array $guards, string $context, array $log_only = [] ): void {
 		self::$last_result = [
-			'outcome' => $outcome,
-			'guards'  => array_values( $guards ),
-			'context' => $context,
+			'outcome'  => $outcome,
+			'guards'   => array_values( $guards ),
+			'log_only' => array_values( $log_only ),
+			'context'  => $context,
 		];
+	}
+
+	/**
+	 * Whether a guard is in log-only mode: evaluated and logged, but never
+	 * blocking. It applies only while the guard is enabled.
+	 *
+	 * @param string $slug Guard slug.
+	 */
+	public static function is_log_only( string $slug ): bool {
+		return (bool) get_option( self::log_only_option( $slug ), self::$log_only_defaults[ $slug ] ?? false );
+	}
+
+	/**
+	 * The option that holds a guard's log-only setting.
+	 *
+	 * @param string $slug Guard slug.
+	 */
+	public static function log_only_option( string $slug ): string {
+		return "simple_spam_shield_{$slug}_log_only";
+	}
+
+	/**
+	 * Whether a guard starts in log-only mode, per its definition.
+	 *
+	 * @param array<string, mixed> $definition A guard definition.
+	 */
+	public static function log_only_by_default( array $definition ): bool {
+		return ! empty( $definition['log_only_by_default'] );
 	}
 
 	/**
@@ -323,9 +390,10 @@ final class Guard_Runner {
 	 * @param string[] $matched Every guard that failed, in weight order. The
 	 *                          first is $guard; the rest were evaluated for the
 	 *                          record after the outcome was already decided.
-	 * @param string   $outcome Database_Manager::OUTCOME_BLOCKED, or
+	 * @param string   $outcome Database_Manager::OUTCOME_BLOCKED;
 	 *                          OUTCOME_MONITORED when the submission was let
-	 *                          through under monitor mode.
+	 *                          through under monitor mode; or OUTCOME_LOG_ONLY
+	 *                          when only guards in log-only mode objected.
 	 */
 	private static function log_block( string $guard, string $context, string $reason, array $data, array $matched = [], string $outcome = Database_Manager::OUTCOME_BLOCKED ): void {
 		if ( ! (bool) get_option( 'simple_spam_shield_log_blocked', true ) ) {

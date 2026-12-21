@@ -156,6 +156,7 @@ final class Contact_Form_7 {
 		$textareas = self::values_of_type( $form, $posted, [ 'textarea' ] );
 		$texts     = self::values_of_type( $form, $posted, [ 'text' ] );
 		$emails    = self::values_of_type( $form, $posted, [ 'email' ] );
+		$phones    = self::values_of_type( $form, $posted, [ 'tel' ] );
 
 		// Text fields are screened as content as well as the message body. The
 		// default template's `your-subject` is a plain text field, and a subject
@@ -176,6 +177,9 @@ final class Contact_Form_7 {
 			'content'                            => trim( implode( "\n\n", $content ) ),
 			'author'                             => (string) ( $texts[0] ?? '' ),
 			'email'                              => (string) ( $emails[0] ?? '' ),
+			// Phone fields are not content — a number carries no links or
+			// keywords — but the placeholder-phone check reads them here.
+			'phone'                              => trim( implode( "\n", $phones ) ),
 			'simple_spam_shield_website_url'     => Honeypot::value_from_request( $_POST ),
 			'simple_spam_shield_form_loaded'     => sanitize_text_field( wp_unslash( $_POST['simple_spam_shield_form_loaded'] ?? '' ) ),
 			'simple_spam_shield_behavioral_data' => sanitize_textarea_field( wp_unslash( $_POST['simple_spam_shield_behavioral_data'] ?? '' ) ),

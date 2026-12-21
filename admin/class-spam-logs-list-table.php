@@ -128,11 +128,13 @@ final class Spam_Logs_List_Table extends \WP_List_Table {
 				)
 			),
 			'context', 'ip_address' => esc_html( $item->$column_name ),
-			// A monitored row was let through; say so where the verdict is read,
-			// so it is never mistaken for a block.
-			'reason' => Database_Manager::OUTCOME_MONITORED === ( $item->outcome ?? '' )
-				? '<strong>' . esc_html__( 'Would have blocked:', 'onsite-spam-guard' ) . '</strong> ' . esc_html( $item->reason )
-				: esc_html( $item->reason ),
+			// A monitored or log-only row was let through; say so where the
+			// verdict is read, so it is never mistaken for a block.
+			'reason' => match ( $item->outcome ?? '' ) {
+				Database_Manager::OUTCOME_MONITORED => '<strong>' . esc_html__( 'Would have blocked:', 'onsite-spam-guard' ) . '</strong> ' . esc_html( $item->reason ),
+				Database_Manager::OUTCOME_LOG_ONLY  => '<strong>' . esc_html__( 'Logged only (check on trial):', 'onsite-spam-guard' ) . '</strong> ' . esc_html( $item->reason ),
+				default                             => esc_html( $item->reason ),
+			},
 			default => '',
 		};
 	}
@@ -245,6 +247,7 @@ final class Spam_Logs_List_Table extends \WP_List_Table {
 			''                                  => __( 'All outcomes', 'onsite-spam-guard' ),
 			Database_Manager::OUTCOME_BLOCKED   => __( 'Blocked', 'onsite-spam-guard' ),
 			Database_Manager::OUTCOME_MONITORED => __( 'Would have blocked', 'onsite-spam-guard' ),
+			Database_Manager::OUTCOME_LOG_ONLY  => __( 'Logged only (checks on trial)', 'onsite-spam-guard' ),
 		] as $value => $label ) {
 			printf(
 				'<option value="%s"%s>%s</option>',
