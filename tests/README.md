@@ -21,7 +21,7 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 | Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `StructuralChecksTest` — a link in the name, a sender at the site's own domain, placeholder phone numbers and the site's own address in the message · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
 | Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
-| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` — the proxy verdict, critical behind an unused proxy with the rate limit blocking · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `LogIpTest` — how much of each IP address the log keeps, rewriting entries already logged, Jetpack's forget-IP filter, and the privacy-policy text · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` · `AtAGlanceTest` — the week's count in the dashboard's At a Glance box |
+| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` — the proxy verdict, critical behind an unused proxy with the rate limit blocking · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `LogIpTest` — how much of each IP address the log keeps, rewriting entries already logged, Jetpack's forget-IP filter, and the privacy-policy text · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` · `LifecycleTest` — activation, deactivation and per-site setup on a single site and a network · `AtAGlanceTest` — the week's count in the dashboard's At a Glance box |
 
 ## Smoke test on a real WordPress
 
@@ -43,7 +43,12 @@ CI's `wp-smoke` job runs it at both ends of the claimed range, and between:
   it; the log scan fails the run on any "called incorrectly" notice;
 - **`Tested up to`** (WordPress 7.2 on PHP 8.4), where both abilities must
   register with `manage_options` as their required capability, refuse
-  visitors, pass core's output-schema validation and carry no personal data.
+  visitors, pass core's output-schema validation and carry no personal data;
+- **a multisite network** (WordPress 7.2 on PHP 8.4), where `smoke/multisite.sh`
+  runs instead: network activation, each site setting itself up on its first
+  request, a deleted subsite's table, network deactivation and uninstall on
+  every site.
+
 To run it yourself you need a throwaway WordPress with `WP_DEBUG` and
 `WP_DEBUG_LOG` on — **it uninstalls the plugin, dropping its table and
 options**:
@@ -82,6 +87,9 @@ directly. Reset the ones a test uses in `setUp()`:
 | `post_meta` | `get_post_meta()`, `update_post_meta()`, `delete_post_meta()`, keyed post ID → key → value |
 | `post_types` | `get_post_type()`, keyed by post ID; an ID not in it returns false |
 | `did_actions` | `did_action()`: how many times `do_action()` fired each hook. A test can set a count directly, such as `woocommerce_init`, without running the action |
+| `multisite`, `large_network`, `sites` | `is_multisite()`, `wp_is_large_network()`, and the site IDs `get_sites()` returns (`[ 1 ]` unset) |
+| `blog_id`, `blog_stack` | the current site, which `switch_to_blog()` changes and `restore_current_blog()` restores; `$wpdb->get_blog_prefix()` gives `wp_` for site 1 and `wp_<id>_` otherwise |
+| `cron` | `wp_next_scheduled()`, `wp_schedule_event()` and `wp_clear_scheduled_hook()`, keyed site ID → hook → time, as WordPress keeps events per site |
 | `wp_queries`, `wp_query_hook` | each `new WP_Query()` records its arguments in `wp_queries`; `found_posts` is whatever the `wp_query_hook` callable returns for them |
 
 `wp_privacy_anonymize_ip()` is core's own function, copied, so a test sees the

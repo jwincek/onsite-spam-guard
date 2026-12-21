@@ -40,6 +40,9 @@ final class Database_Manager {
 	/** Option: when the newest entry the limit removed was logged (Unix time). */
 	public const CAPPED_THROUGH_KEY = 'simple_spam_shield_log_capped_through';
 
+	/** The log table's name after the site's table prefix. */
+	public const TABLE = 'simple_spam_shield_spam_logs';
+
 	/** On average, one insert in this many also enforces the limit. */
 	private const TRIM_EVERY = 100;
 
@@ -48,7 +51,7 @@ final class Database_Manager {
 	 */
 	public static function table_name(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'simple_spam_shield_spam_logs';
+		return $wpdb->prefix . self::TABLE;
 	}
 
 	/**

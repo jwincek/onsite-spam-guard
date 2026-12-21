@@ -169,6 +169,10 @@ Yes. The timing and authenticity checks use a token whose signature does not exp
 
 Yes. Security plugins and hosts can send a Content Security Policy, a header that tells the browser which scripts it may run. A strict one blocks inline scripts, including the small settings script this plugin's front-end JavaScript uses. Since 1.7.3, the hidden fields on comment, review, Jetpack, Contact Form 7, WP Job Manager and registration forms are part of the page itself, so those forms stay protected and genuine submissions go through. Under such a policy, only the optional behavioral check loses its data, and it is skipped rather than counted against anyone.
 
+= Does it work on a multisite network? =
+
+Yes. Network-activate it and every site gets its own settings, spam log and daily cleanup, set up on the site's first visit after activation, so sites created later are covered too. Each site's administrators manage its settings under **Spam Guard**. Deleting a site deletes its spam log, and network-deactivating the plugin stops the daily cleanup on every site.
+
 = Does removing the plugin clean up after itself? =
 
 By default, yes — deleting the plugin (not just deactivating it) drops its database table, removes all of its options, clears its scheduled task, and purges its transients, on every site of a multisite network. If you would rather keep your settings and logs (for example, before reinstalling), turn off **Delete all plugin data when this plugin is deleted** under **Spam Guard → Settings → Logging** first.

@@ -499,6 +499,28 @@ drifts from the declared shape fails loudly rather than returning stale data.
 
 Settings live under **Spam Guard → Settings**, organized into tabs — General, Guards, Per-form, Allowlist, and Logging — rendered as a single form so one Save persists everything. It degrades gracefully: without JavaScript the tab bar is hidden and every section is shown.
 
+### Multisite
+
+Network-activated, every site keeps its own settings, log table and daily
+purge. WordPress runs the activation hook for the site it is activated from
+only, so `Core\Lifecycle` sets each other site up on its own first request,
+from `plugins_loaded`: defaults from `config/settings.json` the site lacks are
+added (`maybe_seed_defaults()`, once per plugin version, marked by
+`simple_spam_shield_defaults_seeded`), `Database_Manager::create_table()`
+creates its table, and the purge is scheduled. That covers sites that existed
+at activation and sites created later, without looping over a large network
+at activation.
+
+- **Defaults:** most settings fall back to their default when missing, but the
+  blocked keywords fall back to an empty list, so before 1.9.0 a subsite nobody
+  had saved settings on ran the keyword check with no keywords. A setting a
+  site already has, even an empty one, is never overwritten.
+- **A deleted site:** WordPress drops only the tables it knows about, so the
+  log table is added through `wpmu_drop_tables`.
+- **Network deactivation:** every site's purge is unscheduled and its cached
+  summary dropped. A large network (`wp_is_large_network()`) is spared that
+  loop: an event left behind finds nothing listening, and uninstall clears it.
+
 ### Clean uninstall
 
 When the plugin is deleted (not just deactivated), `uninstall.php` drops the custom table, removes all `simple_spam_shield_*` options, clears the scheduled purge, purges transients, and deletes the verdicts and decisions stored on Jetpack responses (the responses themselves stay) — on **every site of a multisite network**. This is gated by the **Delete all plugin data when this plugin is deleted** setting (on by default), so you can keep your settings and logs across a reinstall.

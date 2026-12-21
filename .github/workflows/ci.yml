@@ -123,7 +123,8 @@ jobs:
   # PHPUnit runs against stubs, and Plugin Check needs WordPress 6.3. This
   # installs each end of the claimed range and smoke-tests the built package
   # in it — upgrade, activation, admin screens, the guard pipeline, the
-  # abilities (6.9+) and uninstall. See tests/smoke/run.sh.
+  # abilities (6.9+) and uninstall — and a network at the newest. See
+  # tests/smoke/run.sh and tests/smoke/multisite.sh.
   wp-smoke:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -152,9 +153,18 @@ jobs:
             wp: '7.2'
             php: '8.4'
             claim: Tested up to
+          # A subdirectory network, network-activated: activation runs for one
+          # site, so every other site must set itself up on its first request.
+          # Runs tests/smoke/multisite.sh in place of run.sh. Claims nothing.
+          - name: WordPress multisite (7.2, PHP 8.4)
+            wp: '7.2'
+            php: '8.4'
+            claim: ''
+            multisite: true
     env:
       WP_VERSION: ${{ matrix.wp }}
       CLAIM: ${{ matrix.claim }}
+      MULTISITE: ${{ matrix.multisite && 'yes' || '' }}
       WP_DIR: /tmp/wordpress
     services:
       mysql:
@@ -201,8 +211,15 @@ jobs:
           wp config set WP_DEBUG true --raw --path="${WP_DIR}"
           wp config set WP_DEBUG_DISPLAY false --raw --path="${WP_DIR}"
           wp config set WP_DEBUG_LOG "${WP_DIR}/wp-content/debug.log" --path="${WP_DIR}"
-          wp core install --path="${WP_DIR}" --url=http://localhost --title=Smoke \
+          install="install"
+          if [ -n "${MULTISITE}" ]; then install="multisite-install"; fi
+          wp core "${install}" --path="${WP_DIR}" --url=http://localhost --title=Smoke \
             --admin_user=admin --admin_password=smoke-admin --admin_email=admin@example.com --skip-email
 
       - name: Smoke test
-        run: tests/smoke/run.sh "${WP_DIR}" build/onsite-spam-guard
+        run: |
+          if [ -n "${MULTISITE}" ]; then
+            tests/smoke/multisite.sh "${WP_DIR}" build/onsite-spam-guard
+          else
+            tests/smoke/run.sh "${WP_DIR}" build/onsite-spam-guard
+          fi

@@ -689,6 +689,76 @@ switch ( $mode ) {
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		break;
 
+	/*
+	 * One site of a network-activated install (#2). The activation hook ran
+	 * on the main site only, so this request has to have set this site up.
+	 */
+	case 'ms-site':
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$site = get_current_blog_id();
+		$check( is_multisite() && is_plugin_active_for_network( plugin_basename( SIMPLE_SPAM_SHIELD_FILE ) ), "site {$site}: the plugin is network-active" );
+		$check( SIMPLE_SPAM_SHIELD_VERSION === get_option( 'simple_spam_shield_defaults_seeded' ) && '' !== trim( (string) get_option( 'simple_spam_shield_blocked_keywords', '' ) ), 'its defaults are seeded, the keyword list included' );
+		$check( $table_exists() && $wpdb->get_blog_prefix( $site ) . 'simple_spam_shield_spam_logs' === Database_Manager::table_name(), "it has its own log table ({$log_table})" );
+		$check( false !== wp_next_scheduled( 'simple_spam_shield_purge_logs' ), 'and its own daily purge' );
+
+		$main_table = $wpdb->get_blog_prefix( get_main_site_id() ) . 'simple_spam_shield_spam_logs';
+		$rows       = static fn( string $table ): int => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$here       = $rows( $log_table );
+		$main       = $rows( $main_table );
+
+		$post = (int) wp_insert_post(
+			[
+				'post_title'     => 'Smoke: a post on site ' . $site,
+				'post_status'    => 'publish',
+				'comment_status' => 'open',
+			]
+		);
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', Assets::field_markup(), $token );
+		sleep( 4 );
+		$_POST = [
+			Honeypot::field_name()               => 'https://spam.example/',
+			'simple_spam_shield_form_loaded'     => $token[1] ?? '',
+			'simple_spam_shield_behavioral_data' => '',
+		];
+		$id    = wp_new_comment(
+			[
+				'comment_post_ID'      => $post,
+				'comment_author'       => 'Smoke Test',
+				'comment_author_email' => 'smoke@example.com',
+				'comment_author_url'   => '',
+				'comment_content'      => 'Smoke comment on a network site.',
+				'comment_type'         => 'comment',
+				'comment_parent'       => 0,
+				'user_id'              => 0,
+			],
+			true
+		);
+		$_POST  = [];
+		$status = is_wp_error( $id ) ? 'error: ' . $id->get_error_code() : (string) wp_get_comment_status( (int) $id );
+		$check( 'spam' === $status && $here + 1 === $rows( $log_table ), "spam sent to it is refused and logged in its own table ({$status})" );
+		if ( ! is_main_site() ) {
+			$check( $main === $rows( $main_table ), "and not in the main site's" );
+		}
+
+		if ( ! is_wp_error( $id ) ) {
+			wp_delete_comment( (int) $id, true );
+		}
+		wp_delete_post( $post, true );
+		break;
+
+	case 'ms-dropped':
+		global $wpdb;
+		$prefix = (string) ( $args[1] ?? '' );
+		$table  = $prefix . 'simple_spam_shield_spam_logs';
+		$check( '' !== $prefix && null === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ), "deleting a subsite drops its log table ({$table})" );
+		break;
+
+	// The plugin is no longer loaded here, so nothing of it may be used.
+	case 'ms-deactivated':
+		$check( false === wp_next_scheduled( 'simple_spam_shield_purge_logs' ), 'site ' . get_current_blog_id() . ': network deactivation unschedules its purge' );
+		break;
+
 	case 'uninstalled':
 		global $wpdb;
 		$left = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'simple\\_spam\\_shield\\_%'" );

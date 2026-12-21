@@ -44,6 +44,17 @@ The user-facing changelog shipped to WordPress.org lives in the
   allowlisted, still reaches Akismet.
 
 ### Fixed
+- Multisite (#2). On a network-activated install, subsites never got the
+  plugin's defaults, because WordPress runs the activation hook for one site
+  only. Most settings fall back to the same values, but the blocked keywords
+  fall back to an empty list, so on a subsite nobody had saved settings on
+  the keyword check had no keywords. Each site now gets any default it lacks
+  on its first request, once per plugin version; a setting a site already
+  has, even an empty one, is left alone. Network deactivation now unschedules
+  the daily purge on every site, not only the current one (a large network,
+  by `wp_is_large_network()`, is spared the loop). Deleting a subsite now
+  deletes its log table, which WordPress left behind because it drops only
+  the tables it knows about.
 - After one comment was sent to the spam queue, every later comment created
   in the same request was too: the flag behind it was never reset. An import,
   or anything else calling `wp_new_comment()` more than once, sent genuine
@@ -72,7 +83,17 @@ The user-facing changelog shipped to WordPress.org lives in the
   genuine comment straight after it, one with the opt-out filter, and one for
   a comment monitor mode lets through.
 - The unit-test stubs add `did_action()` (counting each `do_action()`) and
-  `get_post_type()`.
+  `get_post_type()`, a network of sites with `switch_to_blog()`, per-site cron
+  events, `$wpdb->get_blog_prefix()`, and the real `SIMPLE_SPAM_SHIELD_VERSION`
+  read from the main file.
+- Activation, deactivation and per-site setup move to `Core\Lifecycle`.
+- `tests/smoke/multisite.sh` runs the plugin on a real subdirectory network:
+  a subsite that existed before network activation, the main site and a
+  subsite created after each get their defaults, their own log table and
+  purge, and log spam in their own table only; deleting a subsite drops its
+  table; network deactivation unschedules every purge; uninstall cleans every
+  site. CI runs it on WordPress 7.2 in a new "WordPress multisite" job. The
+  helpers it shares with `run.sh` move to `tests/smoke/lib.sh`.
 - The smoke test's admin stage checks the proxy verdict with the rate limit
   blocking, logging only and off, and the At a Glance line.
 - A smoke stage stands in WooCommerce's `woocommerce_init` and `product` post

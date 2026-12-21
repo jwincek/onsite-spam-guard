@@ -99,6 +99,21 @@ job runs WordPress 7.1, the last version with the Abilities API but without
 tested too.
 `tests/README.md` lists the variables the script takes.
 
+On a network, `tests/smoke/multisite.sh` takes its place:
+
+```bash
+wp core multisite-install --path=/path/to/throwaway/wordpress --url=http://example.test \
+  --title=Smoke --admin_user=admin --admin_email=admin@example.com --skip-email
+tests/smoke/multisite.sh /path/to/throwaway/wordpress build/onsite-spam-guard
+```
+
+It network-activates the build and checks that a subsite created before
+activation, the main site and a subsite created after each set themselves up
+on their first request, that deleting a subsite drops its log table, that
+network deactivation unschedules every site's purge, and that uninstall cleans
+every site. A fourth CI job runs it on WordPress 7.2. The helpers both scripts
+use are in `tests/smoke/lib.sh`.
+
 ### Translation template
 
 ```bash

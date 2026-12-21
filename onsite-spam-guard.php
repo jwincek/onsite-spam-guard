@@ -45,34 +45,20 @@ spl_autoload_register( function ( string $class ): void {
 require_once SIMPLE_SPAM_SHIELD_DIR . 'includes/api.php';
 
 /**
- * Plugin activation — set default options.
+ * Plugin activation — default options, the log table and the daily purge, for
+ * the site it runs on. On a network every other site sets itself up on its
+ * first request; see Core\Lifecycle.
  */
 register_activation_hook( __FILE__, function (): void {
 	\Simple_Spam_Shield\Core\Config::init( SIMPLE_SPAM_SHIELD_DIR . 'config/' );
-
-	$defaults = \Simple_Spam_Shield\Core\Config::get( 'settings', 'defaults', [] );
-	foreach ( $defaults as $key => $value ) {
-		if ( false === get_option( "simple_spam_shield_{$key}" ) ) {
-			add_option( "simple_spam_shield_{$key}", $value );
-		}
-	}
-
-	// Create the spam logs database table.
-	\Simple_Spam_Shield\Core\Database_Manager::create_table();
-
-	// Schedule the daily log-retention purge.
-	if ( ! wp_next_scheduled( 'simple_spam_shield_purge_logs' ) ) {
-		wp_schedule_event( time(), 'daily', 'simple_spam_shield_purge_logs' );
-	}
+	\Simple_Spam_Shield\Core\Lifecycle::activate();
 } );
 
 /**
- * Plugin deactivation — clean up transients and scheduled events.
+ * Plugin deactivation — clean up transients and scheduled events, on every
+ * site when deactivated network-wide.
  */
-register_deactivation_hook( __FILE__, function (): void {
-	delete_transient( 'simple_spam_shield_stats' );
-	wp_clear_scheduled_hook( 'simple_spam_shield_purge_logs' );
-} );
+register_deactivation_hook( __FILE__, [ \Simple_Spam_Shield\Core\Lifecycle::class, 'deactivate' ] );
 
 /**
  * Daily cron callback — prune log rows older than the retention window, then
@@ -89,8 +75,10 @@ add_action( 'simple_spam_shield_purge_logs', 'simple_spam_shield_purge_logs' );
  * Initialize the plugin on plugins_loaded.
  */
 function simple_spam_shield_init(): void {
-	// 1. Config loader.
+	// 1. Config loader, then any default this site lacks: a subsite of a
+	// network-activated install never ran the activation hook.
 	\Simple_Spam_Shield\Core\Config::init( SIMPLE_SPAM_SHIELD_DIR . 'config/' );
+	\Simple_Spam_Shield\Core\Lifecycle::init();
 
 	// 2. Guard pipeline — the checks every protected form runs through.
 	\Simple_Spam_Shield\Core\Guard_Runner::init();
@@ -120,11 +108,10 @@ function simple_spam_shield_init(): void {
 		\Simple_Spam_Shield\Core\Admin::init();
 	}
 
-	// 7. Self-heal the retention cron for installs that predate it
-	// (the activation hook only fires on (re)activation).
-	if ( ! wp_next_scheduled( 'simple_spam_shield_purge_logs' ) ) {
-		wp_schedule_event( time(), 'daily', 'simple_spam_shield_purge_logs' );
-	}
+	// 7. Self-heal the retention cron for installs that predate it, and for
+	// every subsite of a network-activated install (the activation hook only
+	// fires on (re)activation, and for one site).
+	\Simple_Spam_Shield\Core\Lifecycle::schedule_purge();
 
 	// 8. Bring the log table up to the current schema. An update never fires
 	// the activation hook, and an automatic one runs from WP-Cron, where

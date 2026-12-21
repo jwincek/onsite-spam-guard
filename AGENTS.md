@@ -39,6 +39,12 @@ is easy to get wrong despite them.
   `_doing_it_wrong`. Feature-detect anything newer, as `required_capabilities`
   is with `property_exists( WP_Ability::class, ... )`. CI's 7.1 smoke job fails
   on that notice.
+- **On a network, activation runs for one site.** Anything every site needs
+  (defaults, the log table, the daily purge) is set up on that site's own
+  first request, from `plugins_loaded`: see `Core\Lifecycle`. A new setting
+  whose missing-option fallback differs from `config/settings.json` is wrong
+  on every subsite until then. CI's multisite job runs
+  `tests/smoke/multisite.sh` on a real network.
 - **When `Requires at least` or `Tested up to` moves, move the smoke matrix**
   in `.github/workflows/ci.yml` with it. A step fails a job whose WordPress
   version no longer matches the claim it represents.
