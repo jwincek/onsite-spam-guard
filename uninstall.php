@@ -61,6 +61,8 @@ function simple_spam_shield_uninstall_site(): void {
 		'simple_spam_shield_behavioral_threshold',
 		'simple_spam_shield_log_blocked',
 		'simple_spam_shield_log_retention_days',
+		'simple_spam_shield_log_max_entries',
+		'simple_spam_shield_log_capped_through',
 		'simple_spam_shield_delete_data_on_uninstall',
 		'simple_spam_shield_allowlist',
 		'simple_spam_shield_trust_proxy',

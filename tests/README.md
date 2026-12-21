@@ -21,7 +21,7 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 | Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
 | Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
-| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` |
+| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` |
 
 ## Smoke test on a real WordPress
 
@@ -31,8 +31,8 @@ an upgrade from the previous release by replacing its files (no reactivation,
 no `admin_init`, as an automatic update runs), uninstall, fresh activation, the
 admin screens, the guard pipeline, the abilities, every integration with its
 host plugin absent, decisions on Jetpack responses (Jetpack's post type and spam
-status stood in, the posts and queries real), and a debug log free of errors
-from the plugin. `smoke/checks.php` holds the assertions for each stage.
+status stood in, the posts and queries real), the log's size limit, and a debug
+log free of errors from the plugin. `smoke/checks.php` holds the assertions for each stage.
 
 CI's `wp-smoke` job runs it at both ends of the claimed range, and between:
 
@@ -73,7 +73,9 @@ directly. Reset the ones a test uses in `setUp()`:
 | `filters`, `actions` | `add_filter()` / `apply_filters()` and `add_action()` / `do_action()`: callbacks are recorded and run |
 | `doing_it_wrong` | each `_doing_it_wrong()` call, so a test can assert one was raised |
 | `log_rows` | rows passed to `$wpdb->insert()` |
-| `queries`, `results`, `var` | `$wpdb->prepare()` records each query with its arguments; `get_results()` and `get_var()` return whatever a test put in `results` and `var` |
+| `queries`, `results`, `var`, `row` | `$wpdb->prepare()` records each query with its arguments; `get_results()`, `get_var()` and `get_row()` return whatever a test put in `results`, `var` and `row` |
+| `executed`, `affected` | each SQL string passed to `$wpdb->query()`; what it returns (rows affected) |
+| `rand` | what `wp_rand()` returns; unset, it returns its maximum, so a "1 in N" draw never fires |
 | `post_meta` | `get_post_meta()`, `update_post_meta()`, `delete_post_meta()`, keyed post ID → key → value |
 | `wp_queries`, `wp_query_hook` | each `new WP_Query()` records its arguments in `wp_queries`; `found_posts` is whatever the `wp_query_hook` callable returns for them |
 

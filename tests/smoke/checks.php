@@ -76,6 +76,30 @@ $submission = static function ( string $token, string $honeypot = '' ): array {
 // A visitor address from the documentation range, so no allowlist matches.
 $_SERVER['REMOTE_ADDR'] = '192.0.2.10';
 
+// Set up the request as wp-admin/admin.php does for a plugin page, so core
+// functions the page calls see what a real page load gives them. A CLI
+// request has no host, no page and no screen. Needs WP_ADMIN defined before
+// WordPress loads (run.sh passes it for the modes that render pages).
+$open_page = static function ( string $page ): void {
+	$GLOBALS['pagenow']     = 'admin.php';
+	$GLOBALS['plugin_page'] = $page;
+	$_GET['page']           = $page;
+	$_SERVER['HTTP_HOST']   = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=' . $page;
+	$GLOBALS['hook_suffix'] = (string) get_plugin_page_hook( $page, 'admin.php' );
+	set_current_screen();
+};
+
+// The admin request every page-rendering mode needs: an administrator, the
+// settings registered and the menu built.
+$as_admin = static function (): void {
+	require_once ABSPATH . 'wp-admin/includes/admin.php';
+	$admins = get_users( [ 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ] );
+	wp_set_current_user( (int) ( $admins[0] ?? 0 ) );
+	do_action( 'admin_init' );
+	do_action( 'admin_menu' );
+};
+
 switch ( $mode ) {
 	/*
 	 * An update replaces the files and fires no activation hook, and an
@@ -126,19 +150,6 @@ switch ( $mode ) {
 
 		$row = apply_filters( 'plugin_action_links_' . plugin_basename( SIMPLE_SPAM_SHIELD_FILE ), [ 'deactivate' => '' ] );
 		$check( is_array( $row ) && 'settings' === array_key_first( $row ) && str_contains( $row['settings'], 'page=onsite-spam-guard' ), 'the Plugins screen row links to Settings first' );
-
-		// Set up the request as wp-admin/admin.php does for a plugin page, so
-		// core functions the page calls see what a real page load gives them.
-		// A CLI request has no host, no page and no screen.
-		$open_page = static function ( string $page ): void {
-			$GLOBALS['pagenow']     = 'admin.php';
-			$GLOBALS['plugin_page'] = $page;
-			$_GET['page']           = $page;
-			$_SERVER['HTTP_HOST']   = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-			$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=' . $page;
-			$GLOBALS['hook_suffix'] = (string) get_plugin_page_hook( $page, 'admin.php' );
-			set_current_screen();
-		};
 
 		$open_page( 'onsite-spam-guard' );
 		ob_start();
@@ -345,6 +356,44 @@ switch ( $mode ) {
 		$check( str_contains( (string) ob_get_clean(), 'Of the 1 saved response it would have blocked, you marked 1 as spam and 0 as not spam.' ), 'and the review says so' );
 		delete_option( $mode );
 		$_POST = [];
+		break;
+
+	/*
+	 * The log keeps the newest entries up to its limit, set very low here.
+	 * Then the Spam Logs screen counts from when the log is complete and says
+	 * why, and clearing the log makes it complete again.
+	 */
+	case 'log-cap':
+		global $wpdb;
+		update_option( Database_Manager::MAX_ENTRIES_KEY, 5 );
+		for ( $i = 1; $i <= 30; $i++ ) {
+			Database_Manager::insert( [ 'guard' => 'honeypot', 'context' => 'comment', 'reason' => "Smoke flood {$i}" ] );
+		}
+		// What the daily purge does, after any trims the inserts drew.
+		Database_Manager::trim_to_cap();
+		$kept = $wpdb->get_col( "SELECT reason FROM {$log_table} ORDER BY id ASC" );
+		$check( [ 'Smoke flood 26', 'Smoke flood 27', 'Smoke flood 28', 'Smoke flood 29', 'Smoke flood 30' ] === $kept, 'the log keeps only its newest entries, up to the limit' . ( 5 === count( $kept ) ? '' : ' (kept ' . count( $kept ) . ')' ) );
+
+		$capped = (int) get_option( Database_Manager::CAPPED_THROUGH_KEY );
+		$stats  = Database_Manager::get_stats();
+		$check( $capped > time() - 60 && $capped <= time(), 'and records when the newest deleted entry was logged' );
+		$check( 'cap' === $stats['partial'] && $capped === $stats['complete_since'] && 5 === $stats['week_total'], 'the 7-day summary counts from then' );
+
+		$as_admin();
+		$open_page( 'onsite-spam-guard-spam-logs' );
+		ob_start();
+		Admin::render_logs_page();
+		$logs = (string) ob_get_clean();
+		$check( str_contains( $logs, 'Blocked since ' ) && str_contains( $logs, 'its limit of 5 entries' ), 'and the Spam Logs screen says so' );
+
+		$open_page( 'onsite-spam-guard' );
+		ob_start();
+		Admin::render_settings_page();
+		$check( str_contains( (string) ob_get_clean(), 'name="' . Database_Manager::MAX_ENTRIES_KEY . '"' ), 'the limit is on the Logging tab' );
+
+		Database_Manager::delete_all();
+		$check( false === get_option( Database_Manager::CAPPED_THROUGH_KEY ) && '' === Database_Manager::get_stats()['partial'], 'clearing the log makes the summary complete again' );
+		delete_option( Database_Manager::MAX_ENTRIES_KEY );
 		break;
 
 	case 'uninstalled':

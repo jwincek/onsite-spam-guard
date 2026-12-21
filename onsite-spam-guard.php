@@ -75,11 +75,13 @@ register_deactivation_hook( __FILE__, function (): void {
 } );
 
 /**
- * Daily cron callback — prune log rows older than the retention window.
+ * Daily cron callback — prune log rows older than the retention window, then
+ * any beyond the size limit.
  */
 function simple_spam_shield_purge_logs(): void {
 	$days = (int) get_option( 'simple_spam_shield_log_retention_days', 30 );
 	\Simple_Spam_Shield\Core\Database_Manager::purge_older_than( $days );
+	\Simple_Spam_Shield\Core\Database_Manager::trim_to_cap();
 }
 add_action( 'simple_spam_shield_purge_logs', 'simple_spam_shield_purge_logs' );
 

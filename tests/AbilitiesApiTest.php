@@ -137,6 +137,8 @@ final class AbilitiesApiTest extends TestCase {
 			'week_monitored' => 3,
 			'top_guard'      => 'time_gate',
 			'top_count'      => 9,
+			'complete_since' => 0,
+			'partial'        => '',
 		];
 
 		$this->assertSame(
@@ -146,9 +148,17 @@ final class AbilitiesApiTest extends TestCase {
 				'monitored'         => 3,
 				'top_guard'         => 'time_gate',
 				'top_guard_blocked' => 9,
+				'complete_since'    => '',
 			],
 			Abilities_API::stats()
 		);
+	}
+
+	public function test_stats_say_when_the_counts_start_late(): void {
+		// The size limit deleted entries from inside the week.
+		$summary = Abilities_API::summary( [ 'week_total' => 50000, 'complete_since' => 1797800000, 'partial' => 'cap' ] );
+
+		$this->assertSame( gmdate( 'c', 1797800000 ), $summary['complete_since'] );
 	}
 
 	public function test_summary_survives_missing_keys(): void {
@@ -159,6 +169,7 @@ final class AbilitiesApiTest extends TestCase {
 				'monitored'         => 0,
 				'top_guard'         => '',
 				'top_guard_blocked' => 0,
+				'complete_since'    => '',
 			],
 			Abilities_API::summary( [] )
 		);

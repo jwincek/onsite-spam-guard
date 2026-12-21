@@ -441,6 +441,7 @@ final class Admin {
 		add_settings_section( 'simple_spam_shield_logging', __( 'Logging', 'onsite-spam-guard' ), '__return_null', $logging_page );
 		self::add_toggle( 'simple_spam_shield_log_blocked', __( 'Log blocked submissions to database', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', true );
 		self::add_number( 'simple_spam_shield_log_retention_days', __( 'Delete logs older than', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', 30, 0, 3650, __( 'days (0 = keep forever)', 'onsite-spam-guard' ) );
+		self::add_number( Database_Manager::MAX_ENTRIES_KEY, __( 'Keep at most', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', Database_Manager::DEFAULT_MAX_ENTRIES, 0, 10000000, __( 'entries, deleting the oldest first (0 = no limit)', 'onsite-spam-guard' ) );
 		self::add_toggle( 'simple_spam_shield_delete_data_on_uninstall', __( 'Delete all plugin data (spam logs and settings) when this plugin is deleted', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', true );
 	}
 
@@ -634,15 +635,30 @@ final class Admin {
 				esc_html__( 'Clear all logs', 'onsite-spam-guard' ) . '</a>';
 		}
 
-		// 7-day blocked-submission summary (cached).
+		// 7-day blocked-submission summary (cached). When entries inside the
+		// week were removed, it counts from when the log is complete instead,
+		// and says so, rather than undercounting during exactly the floods
+		// the size limit exists for.
 		$stats = Database_Manager::get_stats();
+		$from  = $stats['complete_since'] > 0
+			? wp_date( (string) get_option( 'date_format', 'F j, Y' ) . ' ' . (string) get_option( 'time_format', 'g:i a' ), $stats['complete_since'] )
+			: '';
 		if ( $stats['week_total'] > 0 ) {
 			echo '<p class="description">';
-			printf(
-				/* translators: %d: number of submissions blocked in the last 7 days. */
-				esc_html__( 'Blocked in the last 7 days: %d.', 'onsite-spam-guard' ),
-				absint( $stats['week_total'] )
-			);
+			if ( '' === $from ) {
+				printf(
+					/* translators: %d: number of submissions blocked in the last 7 days. */
+					esc_html__( 'Blocked in the last 7 days: %d.', 'onsite-spam-guard' ),
+					absint( $stats['week_total'] )
+				);
+			} else {
+				printf(
+					/* translators: 1: date and time the complete count begins, 2: number of submissions blocked since then. */
+					esc_html__( 'Blocked since %1$s: %2$d.', 'onsite-spam-guard' ),
+					esc_html( $from ),
+					absint( $stats['week_total'] )
+				);
+			}
 			if ( '' !== $stats['top_guard'] ) {
 				echo ' ';
 				printf(
@@ -657,11 +673,34 @@ final class Admin {
 
 		if ( $stats['week_monitored'] > 0 ) {
 			echo '<p class="description">';
-			printf(
-				/* translators: %d: submissions monitor mode let through in the last 7 days that would otherwise have been blocked. */
-				esc_html__( 'Would have blocked in the last 7 days, but let through by monitor mode: %d.', 'onsite-spam-guard' ),
-				absint( $stats['week_monitored'] )
-			);
+			if ( '' === $from ) {
+				printf(
+					/* translators: %d: submissions monitor mode let through in the last 7 days that would otherwise have been blocked. */
+					esc_html__( 'Would have blocked in the last 7 days, but let through by monitor mode: %d.', 'onsite-spam-guard' ),
+					absint( $stats['week_monitored'] )
+				);
+			} else {
+				printf(
+					/* translators: 1: date and time the complete count begins, 2: submissions monitor mode let through since then that would otherwise have been blocked. */
+					esc_html__( 'Would have blocked since %1$s, but let through by monitor mode: %2$d.', 'onsite-spam-guard' ),
+					esc_html( $from ),
+					absint( $stats['week_monitored'] )
+				);
+			}
+			echo '</p>';
+		}
+
+		if ( '' !== $from && ( $stats['week_total'] > 0 || $stats['week_monitored'] > 0 ) ) {
+			echo '<p class="description">';
+			if ( 'cap' === $stats['partial'] ) {
+				printf(
+					/* translators: %s: the most entries the log keeps, e.g. "50,000". */
+					esc_html__( 'Older entries were deleted to keep the log within its limit of %s entries, so these counts start later than a week ago.', 'onsite-spam-guard' ),
+					esc_html( number_format_i18n( Database_Manager::max_entries() ) )
+				);
+			} else {
+				esc_html_e( 'Entries are deleted sooner than a week after they are logged, so these counts start later than a week ago.', 'onsite-spam-guard' );
+			}
 			echo '</p>';
 		}
 

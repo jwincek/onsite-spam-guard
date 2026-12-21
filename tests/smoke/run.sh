@@ -22,8 +22,10 @@
 #   8. Jetpack response decisions, with Jetpack's post type and spam status
 #      stood in: verdicts stored on save, owner decisions counted, the
 #      monitored review's queries.
-#   9. Uninstall, including the verdicts and decisions on responses.
-#  10. The debug log holds no error from this plugin (see scan_log).
+#   9. Log size cap: the newest entries kept, the summary counting from
+#      when the log is complete and saying why, clearing resetting it.
+#  10. Uninstall, including the verdicts and decisions on responses.
+#  11. The debug log holds no error from this plugin (see scan_log).
 #
 # Usage:
 #   tests/smoke/run.sh <wordpress-dir> <built-plugin-dir>
@@ -132,9 +134,13 @@ checks integrations
 stage "8. Jetpack response decisions"
 checks decisions
 
-stage "9. Uninstall"
+stage "9. Log size cap"
+# Renders the Spam Logs and settings pages, so wp-admin like stage 4.
+checks log-cap --exec="define( 'WP_ADMIN', true );"
+
+stage "10. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "10. PHP errors"
+stage "11. PHP errors"
 scan_log
