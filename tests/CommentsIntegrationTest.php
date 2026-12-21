@@ -42,7 +42,22 @@ final class CommentsIntegrationTest extends TestCase {
 		// must reset that itself, because one request can create several
 		// comments (test_a_flag_belongs_to_one_comment).
 		( new ReflectionProperty( Comments::class, 'akismet_removed_at' ) )->setValue( null, null );
-		$GLOBALS['simple_spam_shield_test_filters'] = [];
+		$GLOBALS['simple_spam_shield_test_filters']     = [];
+		$GLOBALS['simple_spam_shield_test_did_actions'] = [];
+		$GLOBALS['simple_spam_shield_test_post_types']  = [ 7 => 'post', 42 => 'product' ];
+	}
+
+	/** A comment on post 42, a product; WooCommerce loaded unless told not. */
+	private function review( array $commentdata, bool $woocommerce = true ): array {
+		if ( $woocommerce ) {
+			$GLOBALS['simple_spam_shield_test_did_actions']['woocommerce_init'] = 1;
+		}
+		return [ 'comment_post_ID' => 42 ] + $commentdata;
+	}
+
+	/** A comment on post 7, a blog post. */
+	private function on_post( array $commentdata ): array {
+		return [ 'comment_post_ID' => 7 ] + $commentdata;
 	}
 
 	private const AKISMET = [ 'Akismet', 'auto_check_comment' ];
@@ -149,6 +164,57 @@ final class CommentsIntegrationTest extends TestCase {
 	public function test_nothing_is_removed_without_akismet(): void {
 		Comments::check_comment( $this->spam_commentdata() );
 		$this->assertNull( ( new ReflectionProperty( Comments::class, 'akismet_removed_at' ) )->getValue() );
+	}
+
+	// --- WooCommerce reviews (#90) ------------------------------------------
+
+	public function test_a_review_of_a_product_is_checked_as_a_review(): void {
+		Comments::check_comment( $this->review( $this->spam_commentdata() ) );
+		$this->assertSame( 'woo_review', Guard_Runner::last_result()['context'] );
+		$this->assertSame( 'spam', Comments::maybe_mark_spam( 1, [] ) );
+	}
+
+	public function test_a_comment_on_anything_else_is_a_comment(): void {
+		$this->assertSame( 'comment', Comments::context( $this->on_post( $this->commentdata() ) ) );
+		$this->assertSame( 'comment', Comments::context( $this->commentdata() ), 'no post at all' );
+		$this->assertSame( 'comment', Comments::context( $this->review( $this->commentdata(), false ) ), "a product post type without WooCommerce is another plugin's" );
+	}
+
+	public function test_reviews_are_checked_with_comment_protection_off(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_protect_comments'] = false;
+
+		Comments::check_comment( $this->review( $this->spam_commentdata() ) );
+		$this->assertSame( 'spam', Comments::maybe_mark_spam( 1, [] ), 'the review is checked' );
+
+		Comments::check_comment( $this->on_post( $this->spam_commentdata() ) );
+		$this->assertSame( 1, Comments::maybe_mark_spam( 1, [] ), 'the blog comment is not' );
+	}
+
+	public function test_reviews_are_left_alone_with_review_protection_off(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_protect_woo_reviews'] = false;
+
+		Comments::check_comment( $this->review( $this->spam_commentdata() ) );
+		$this->assertSame( 1, Comments::maybe_mark_spam( 1, [] ), 'the review is not checked' );
+
+		Comments::check_comment( $this->on_post( $this->spam_commentdata() ) );
+		$this->assertSame( 'spam', Comments::maybe_mark_spam( 1, [] ), 'the blog comment is' );
+	}
+
+	public function test_monitoring_reviews_alone_monitors_reviews_alone(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_monitor_mode__woo_review'] = 'monitor';
+
+		Comments::check_comment( $this->review( $this->spam_commentdata() ) );
+		$this->assertSame( 'monitored', Guard_Runner::last_result()['outcome'] );
+		$this->assertSame( 1, Comments::maybe_mark_spam( 1, [] ), 'a monitored review is let through' );
+
+		Comments::check_comment( $this->on_post( $this->spam_commentdata() ) );
+		$this->assertSame( 'spam', Comments::maybe_mark_spam( 1, [] ), 'comments are still enforced' );
+	}
+
+	public function test_woocommerce_registers_the_review_check(): void {
+		WooCommerce::register_hooks();
+		$this->assertSame( 0, has_filter( 'preprocess_comment', [ Comments::class, 'check_comment' ] ) );
+		$this->assertSame( 99, has_filter( 'pre_comment_approved', [ Comments::class, 'maybe_mark_spam' ] ) );
 	}
 
 	public function test_clean_submission_is_not_routed_to_spam(): void {

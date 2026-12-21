@@ -136,20 +136,29 @@ checks integrations
 stage "8. Jetpack response decisions"
 checks decisions
 
-stage "9. Log size cap"
+stage "9. WooCommerce reviews, with WooCommerce stood in"
+checks reviews
+# Again with comment protection off before the plugin loads, so only the
+# WooCommerce integration registers the check.
+comments_was="$( wpcli option get simple_spam_shield_protect_comments )"
+wpcli option update simple_spam_shield_protect_comments 0 --quiet
+checks reviews-only
+wpcli option update simple_spam_shield_protect_comments "${comments_was}" --quiet
+
+stage "10. Log size cap"
 # Renders the Spam Logs and settings pages, so wp-admin like stage 4.
 checks log-cap --exec="define( 'WP_ADMIN', true );"
 
-stage "10. Alongside Akismet"
+stage "11. Alongside Akismet"
 # The real Akismet, from WordPress.org; checks.php answers its requests, so
 # none leaves the machine. Removed again before the uninstall stage.
 wpcli plugin install akismet --activate --quiet
 checks akismet
 wpcli plugin uninstall akismet --deactivate --quiet
 
-stage "11. Uninstall"
+stage "12. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "12. PHP errors"
+stage "13. PHP errors"
 scan_log

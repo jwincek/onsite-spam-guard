@@ -449,6 +449,110 @@ switch ( $mode ) {
 		break;
 
 	/*
+	 * WooCommerce product reviews (#90), with WooCommerce stood in: its
+	 * `product` post type, and its woocommerce_init action, when the
+	 * WooCommerce integration registers. Reviews and comments go through
+	 * wp_new_comment(), as the forms' do. run.sh runs this twice: as
+	 * `reviews`, and as `reviews-only` with comment protection already off
+	 * when the plugin loaded, so only the WooCommerce integration registered
+	 * the check.
+	 */
+	case 'reviews':
+	case 'reviews-only':
+		global $wpdb;
+		register_post_type( 'product', [ 'public' => true ] );
+		do_action( 'woocommerce_init' );
+		// Every comment comes from one address; core's flood check would
+		// refuse all but the first.
+		add_filter( 'wp_is_comment_flood', '__return_false', 99 );
+
+		$kept    = (int) $wpdb->get_var( "SELECT COALESCE( MAX(id), 0 ) FROM {$log_table}" );
+		$product = (int) wp_insert_post(
+			[
+				'post_type'      => 'product',
+				'post_title'     => 'Smoke: a product',
+				'post_status'    => 'publish',
+				'comment_status' => 'open',
+			]
+		);
+		$post    = (int) wp_insert_post(
+			[
+				'post_title'     => 'Smoke: a post',
+				'post_status'    => 'publish',
+				'comment_status' => 'open',
+			]
+		);
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', Assets::field_markup(), $token );
+		$token = $token[1] ?? '';
+		sleep( 4 );
+
+		$made    = [];
+		$n       = 0;
+		$comment = static function ( int $on, string $honeypot = '' ) use ( $token, &$made, &$n ): string {
+			++$n;
+			$_POST = [
+				Honeypot::field_name()               => $honeypot,
+				'simple_spam_shield_form_loaded'     => $token,
+				'simple_spam_shield_behavioral_data' => '',
+			];
+			$id    = wp_new_comment(
+				[
+					'comment_post_ID'      => $on,
+					'comment_author'       => 'Smoke Test',
+					'comment_author_email' => 'smoke@example.com',
+					'comment_author_url'   => '',
+					'comment_content'      => "Smoke review or comment number {$n}.",
+					'comment_type'         => 'comment',
+					'comment_parent'       => 0,
+					'user_id'              => 0,
+				],
+				true
+			);
+			$_POST = [];
+			if ( is_wp_error( $id ) ) {
+				return 'error: ' . $id->get_error_code();
+			}
+			$made[] = (int) $id;
+			return (string) wp_get_comment_status( (int) $id );
+		};
+		$spam = 'https://spam.example/';
+
+		if ( 'reviews-only' === $mode ) {
+			$check( 0 === has_filter( 'preprocess_comment', [ Comments::class, 'check_comment' ] ), 'with comment protection off, the WooCommerce integration registers the check' );
+			$review = $comment( $product, $spam );
+			$check( 'spam' === $review && 'woo_review' === ( $latest_row()['context'] ?? '' ), "so a spam review is still refused ({$review})" );
+			$blog = $comment( $post, $spam );
+			$check( 'spam' !== $blog, "and a comment on a post is not checked ({$blog})" );
+		} else {
+			$review = $comment( $product, $spam );
+			$row    = $latest_row();
+			$check( 'spam' === $review && 'woo_review' === ( $row['context'] ?? '' ), "a spam review is refused, and logged as a product review ({$review}, " . ( $row['context'] ?? 'no row' ) . ')' );
+
+			$monitor = Contexts::option( 'simple_spam_shield_monitor_mode', 'woo_review' );
+			update_option( $monitor, 'monitor' );
+			$review = $comment( $product, $spam );
+			$row    = $latest_row();
+			$blog   = $comment( $post, $spam );
+			delete_option( $monitor );
+			$check( 'spam' !== $review && 'monitored' === ( $row['outcome'] ?? '' ) && 'woo_review' === ( $row['context'] ?? '' ), "monitoring reviews on the Per-form tab lets a spam review through and logs it ({$review})" );
+			$check( 'spam' === $blog, "while comments are still enforced ({$blog})" );
+
+			update_option( 'simple_spam_shield_protect_woo_reviews', false );
+			$review = $comment( $product, $spam );
+			$blog   = $comment( $post, $spam );
+			delete_option( 'simple_spam_shield_protect_woo_reviews' );
+			$check( 'spam' !== $review && 'spam' === $blog, "with review protection off, reviews are not checked and comments still are ({$review}, {$blog})" );
+		}
+
+		foreach ( $made as $id ) {
+			wp_delete_comment( $id, true );
+		}
+		wp_delete_post( $product, true );
+		wp_delete_post( $post, true );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		break;
+
+	/*
 	 * Alongside the real Akismet (#89), whose requests are answered here so
 	 * nothing leaves the machine. A comment this plugin refuses never reaches
 	 * it; one it lets through does, even straight after a refused one in the

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T22:33:29+00:00\n"
+"POT-Creation-Date: 2026-12-21T22:56:26+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -931,7 +931,7 @@ msgstr ""
 msgid "How many entries match in all, of which up to \"limit\" are returned."
 msgstr ""
 
-#: includes/integrations/class-comments.php:108
+#: includes/integrations/class-comments.php:116
 msgid "Comment Blocked"
 msgstr ""
 

@@ -80,6 +80,8 @@ directly. Reset the ones a test uses in `setUp()`:
 | `executed`, `affected` | each SQL string passed to `$wpdb->query()`; what it returns (rows affected) |
 | `rand` | what `wp_rand()` returns; unset, it returns its maximum, so a "1 in N" draw never fires |
 | `post_meta` | `get_post_meta()`, `update_post_meta()`, `delete_post_meta()`, keyed post ID → key → value |
+| `post_types` | `get_post_type()`, keyed by post ID; an ID not in it returns false |
+| `did_actions` | `did_action()`: how many times `do_action()` fired each hook. A test can set a count directly, such as `woocommerce_init`, without running the action |
 | `wp_queries`, `wp_query_hook` | each `new WP_Query()` records its arguments in `wp_queries`; `found_posts` is whatever the `wp_query_hook` callable returns for them |
 
 `wp_privacy_anonymize_ip()` is core's own function, copied, so a test sees the
