@@ -835,6 +835,7 @@ final class Admin {
 		$logged      ??= Database_Manager::log_only_by_guard();
 
 		$count = (int) ( $logged[ $slug ] ?? 0 );
+		$link  = '';
 
 		if ( ! (bool) get_option( 'simple_spam_shield_log_blocked', true ) ) {
 			$text = esc_html__( 'Logging is off, so nothing it catches is recorded. Turn logging on in the Logging tab to see its record.', 'onsite-spam-guard' );
@@ -845,7 +846,8 @@ final class Admin {
 				/* translators: %d: number of log entries. */
 				esc_html( _n( 'Logged %d submission that blocking with this check would have stopped.', 'Logged %d submissions that blocking with this check would have stopped.', $count, 'onsite-spam-guard' ) ),
 				$count
-			) . ' <a href="' . esc_url( admin_url( 'admin.php?page=onsite-spam-guard-spam-logs&filter_outcome=' . Database_Manager::OUTCOME_LOG_ONLY ) ) . '">' . esc_html__( 'View them', 'onsite-spam-guard' ) . '</a>';
+			);
+			$link = ' <a href="' . esc_url( admin_url( 'admin.php?page=onsite-spam-guard-spam-logs&filter_outcome=' . Database_Manager::OUTCOME_LOG_ONLY ) ) . '">' . esc_html__( 'View them', 'onsite-spam-guard' ) . '</a>';
 		}
 
 		$guards   = Decisions::totals()['guards'];
@@ -862,7 +864,7 @@ final class Admin {
 			);
 		}
 
-		return $text;
+		return $text . $link;
 	}
 
 	/**
