@@ -19,8 +19,11 @@
 #   6. Abilities: registered, admin-only and free of personal data on
 #      WordPress 6.9+; absent and harmless below it.
 #   7. Every integration initialises with its host plugin absent.
-#   8. Uninstall.
-#   9. The debug log holds no error from this plugin (see scan_log).
+#   8. Jetpack response decisions, with Jetpack's post type and spam status
+#      stood in: verdicts stored on save, owner decisions counted, the
+#      monitored review's queries.
+#   9. Uninstall, including the verdicts and decisions on responses.
+#  10. The debug log holds no error from this plugin (see scan_log).
 #
 # Usage:
 #   tests/smoke/run.sh <wordpress-dir> <built-plugin-dir>
@@ -126,9 +129,12 @@ checks abilities
 stage "7. Integrations without their host plugins"
 checks integrations
 
-stage "8. Uninstall"
+stage "8. Jetpack response decisions"
+checks decisions
+
+stage "9. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "9. PHP errors"
+stage "10. PHP errors"
 scan_log

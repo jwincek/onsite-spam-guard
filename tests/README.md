@@ -17,7 +17,7 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 
 | Area | Files |
 | --- | --- |
-| The pipeline | `EvaluateAllGuardsTest` — every enabled guard is evaluated, the highest-weight objection is the verdict, and `commit()` runs only on acceptance · `GuardRegistrationTest` — guards registered by other plugins through `simple_spam_shield_guards`, and malformed ones refused · `MonitorModeTest` — monitor mode site-wide and per form · `MonitorReviewTest` — the review of a monitored form and "Enforce this form" |
+| The pipeline | `EvaluateAllGuardsTest` — every enabled guard is evaluated, the highest-weight objection is the verdict, and `commit()` runs only on acceptance · `GuardRegistrationTest` — guards registered by other plugins through `simple_spam_shield_guards`, and malformed ones refused · `MonitorModeTest` — monitor mode site-wide and per form · `MonitorReviewTest` — the review of a monitored form and "Enforce this form" · `DecisionsTest` — `Guard_Runner::last_result()`, the verdict stored on each Jetpack response, the owner's decisions counted against it, and what the admin screens say about them |
 | Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
 | Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
@@ -30,8 +30,9 @@ The unit tests cannot show the plugin working on any particular WordPress, so
 an upgrade from the previous release by replacing its files (no reactivation,
 no `admin_init`, as an automatic update runs), uninstall, fresh activation, the
 admin screens, the guard pipeline, the abilities, every integration with its
-host plugin absent, and a debug log free of errors from the plugin.
-`smoke/checks.php` holds the assertions for each stage.
+host plugin absent, decisions on Jetpack responses (Jetpack's post type and spam
+status stood in, the posts and queries real), and a debug log free of errors
+from the plugin. `smoke/checks.php` holds the assertions for each stage.
 
 CI's `wp-smoke` job runs it at both ends of the claimed range, and between:
 
@@ -73,11 +74,15 @@ directly. Reset the ones a test uses in `setUp()`:
 | `doing_it_wrong` | each `_doing_it_wrong()` call, so a test can assert one was raised |
 | `log_rows` | rows passed to `$wpdb->insert()` |
 | `queries`, `results`, `var` | `$wpdb->prepare()` records each query with its arguments; `get_results()` and `get_var()` return whatever a test put in `results` and `var` |
+| `post_meta` | `get_post_meta()`, `update_post_meta()`, `delete_post_meta()`, keyed post ID → key → value |
+| `wp_queries`, `wp_query_hook` | each `new WP_Query()` records its arguments in `wp_queries`; `found_posts` is whatever the `wp_query_hook` callable returns for them |
 
 `wp_die()` is stubbed to **throw** a `RuntimeException`, so the hard-block path
 can be asserted. `WP_Error` mirrors core's interface (`add()`, `has_errors()`,
 `get_error_codes()`, `get_error_messages()`, `get_error_data()` …), so code that
-builds on an existing error behaves as it does in WordPress. For example:
+builds on an existing error behaves as it does in WordPress. `WP_Post` is a
+plain object built from an array (`new WP_Post( [ 'ID' => 5, 'post_type' =>
+'feedback' ] )`). For example:
 
 ```php
 protected function setUp(): void {

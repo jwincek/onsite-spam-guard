@@ -82,7 +82,8 @@ Installs the built package into a real WordPress and checks, stage by stage: an
 upgrade from the previous release (files replaced, no reactivation, no
 `admin_init` — as an automatic update runs), uninstall, fresh activation, the
 admin screens, the guard pipeline, the abilities, every integration with its
-host plugin absent, and a debug log free of errors from the plugin. **It
+host plugin absent, decisions on Jetpack responses (with Jetpack's post type
+and spam status stood in), and a debug log free of errors from the plugin. **It
 uninstalls the plugin, so use a WordPress you can throw away**, with `WP_DEBUG`
 and `WP_DEBUG_LOG` on.
 
@@ -136,7 +137,8 @@ fails on a call to a function newer than `Requires at least` unless a
 config/                JSON definitions (guard rules, default settings)
 includes/api.php       Public functions other plugins call (simple_spam_shield_check() …)
 includes/core/         Infrastructure: Config, Guard_Runner, Database_Manager, Contexts,
-                       Monitor_Review, Proxy_Diagnostics, Request, Token, Assets, Admin
+                       Monitor_Review, Decisions, Proxy_Diagnostics, Request, Token,
+                       Assets, Admin
 includes/guards/       One class per spam check
 includes/integrations/ One thin consumer per protected form (comments, WooCommerce,
                        Jetpack, Contact Form 7, WP Job Manager, BuddyPress messages,

@@ -8,7 +8,7 @@ This plugin follows a **config-driven, layered architecture**, pioneered by [She
 
 ```
 config/                  → JSON definitions (guard rules, default settings)
-includes/core/           → Infrastructure (Config loader, Guard Runner, Database Manager, Assets, Admin)
+includes/core/           → Infrastructure (Config loader, Guard Runner, Database Manager, Decisions, Assets, Admin)
 includes/guards/         → Individual spam checks
 includes/integrations/   → Thin hooks into the forms it protects, and the Abilities API
 admin/                   → WP_List_Table for the spam logs admin page
@@ -99,6 +99,33 @@ no field reached the form and only the content guards ran: bots got through on
 their first submission and were caught only on a repeat. The selectors now
 include `form.jetpack-contact-form__form` as well, for any path that skips the
 filter.
+
+**Your decisions in Jetpack's Responses screen.** Each spam or not-spam
+decision there is a judgement on the plugin's verdict, so the integration
+records both (`Core\Decisions`):
+
+- **The verdict, when Jetpack saves the response.** `check_form()` keeps
+  `Guard_Runner::last_result()`, and on `grunion_after_feedback_post_inserted`
+  it is stored on the `feedback` post: `_simple_spam_shield_verdict` (blocked,
+  monitored, passed or allowlisted) and `_simple_spam_shield_guards` (the
+  guards that objected). A form preview's test submission skips the spam
+  filter, a submission another filter already flagged was never checked, and
+  with protection off there is no verdict, so none of those stores anything.
+- **The decision, when the response moves.** On `transition_post_status`,
+  spam → publish records `not_spam` and publish → spam records `spam`, in
+  `_simple_spam_shield_decision`. Every way the Responses screen changes a
+  status, single or bulk, and Jetpack's own `jetpack-forms/update-response`
+  and `bulk-update-responses` abilities, goes through the REST route for the
+  response, which updates the post. Jetpack's initial save starts from `new`,
+  and moves to or from the trash, are not decisions. Jetpack's own
+  `contact_form_akismet` action is not a substitute: it fires `spam` only for
+  bulk actions.
+
+Totals are kept in `simple_spam_shield_decisions` (not autoloaded), keyed by
+context, verdict and decision, and by guard. The latest decision on a
+response is the one counted: changing your mind moves it from one count to
+the other. Responses saved before 1.8.0 carry no verdict and are ignored. The
+Spam Logs screen prints the totals under the 7-day summary.
 
 ### BuddyPress private messages
 
@@ -272,7 +299,10 @@ with the answer: how long it has been monitored, how many submissions would
 have been blocked broken down by guard, a **View them** link to the Spam Logs
 filtered to that form and to "Would have blocked", and an **Enforce this form**
 link (a nonce-protected `admin-post.php` action) that sets its override to
-Enforce. See `Core\Monitor_Review`.
+Enforce. See `Core\Monitor_Review`. For a Jetpack form it adds how many of the
+saved responses it would have blocked the owner has marked spam and not spam
+since monitoring began (`Decisions::monitored()`), the clearest sign of
+whether enforcing is safe.
 
 The start of each spell of monitoring is recorded when the mode changes, in
 `simple_spam_shield_monitor_since` (site-wide) and
@@ -348,7 +378,7 @@ Settings live under **Spam Guard → Settings**, organized into tabs — General
 
 ### Clean uninstall
 
-When the plugin is deleted (not just deactivated), `uninstall.php` drops the custom table, removes all `simple_spam_shield_*` options, clears the scheduled purge, and purges transients — on **every site of a multisite network**. This is gated by the **Delete all plugin data when this plugin is deleted** setting (on by default), so you can keep your settings and logs across a reinstall.
+When the plugin is deleted (not just deactivated), `uninstall.php` drops the custom table, removes all `simple_spam_shield_*` options, clears the scheduled purge, purges transients, and deletes the verdicts and decisions stored on Jetpack responses (the responses themselves stay) — on **every site of a multisite network**. This is gated by the **Delete all plugin data when this plugin is deleted** setting (on by default), so you can keep your settings and logs across a reinstall.
 
 ## Protecting another plugin's forms
 

@@ -311,6 +311,66 @@ if ( ! function_exists( 'sanitize_textarea_field' ) ) {
 	}
 }
 
+// --- Post meta, WP_Post, WP_Query ----------------------------------------
+// Post meta keyed post ID => key => value (single values only; the plugin
+// stores nothing else). WP_Query records each query's arguments and answers
+// found_posts from a callback a test sets, so code that counts posts can be
+// tested without a database.
+$GLOBALS['simple_spam_shield_test_post_meta']     = [];
+$GLOBALS['simple_spam_shield_test_wp_queries']    = [];
+$GLOBALS['simple_spam_shield_test_wp_query_hook'] = null;
+
+if ( ! function_exists( 'get_post_meta' ) ) {
+	function get_post_meta( $post_id, $key = '', $single = false ) {
+		$value = $GLOBALS['simple_spam_shield_test_post_meta'][ (int) $post_id ][ $key ] ?? null;
+		if ( null === $value ) {
+			return $single ? '' : [];
+		}
+		return $single ? $value : [ $value ];
+	}
+}
+if ( ! function_exists( 'update_post_meta' ) ) {
+	function update_post_meta( $post_id, $key, $value, $prev_value = '' ) {
+		$GLOBALS['simple_spam_shield_test_post_meta'][ (int) $post_id ][ $key ] = $value;
+		return true;
+	}
+}
+if ( ! function_exists( 'delete_post_meta' ) ) {
+	function delete_post_meta( $post_id, $key, $value = '' ) {
+		unset( $GLOBALS['simple_spam_shield_test_post_meta'][ (int) $post_id ][ $key ] );
+		return true;
+	}
+}
+if ( ! class_exists( 'WP_Post' ) ) {
+	final class WP_Post {
+		public $ID          = 0;
+		public $post_type   = 'post';
+		public $post_status = 'publish';
+
+		public function __construct( $post = null ) {
+			foreach ( (array) $post as $key => $value ) {
+				$this->$key = $value;
+			}
+		}
+	}
+}
+if ( ! class_exists( 'WP_Query' ) ) {
+	class WP_Query {
+		public $query_vars  = [];
+		public $found_posts = 0;
+		public $posts       = [];
+
+		public function __construct( $query = '' ) {
+			$this->query_vars                                 = (array) $query;
+			$GLOBALS['simple_spam_shield_test_wp_queries'][] = $this->query_vars;
+			$hook = $GLOBALS['simple_spam_shield_test_wp_query_hook'];
+			if ( is_callable( $hook ) ) {
+				$this->found_posts = (int) $hook( $this->query_vars );
+			}
+		}
+	}
+}
+
 // --- WP_Error --------------------------------------------------------------
 if ( ! class_exists( 'WP_Error' ) ) {
 	/**

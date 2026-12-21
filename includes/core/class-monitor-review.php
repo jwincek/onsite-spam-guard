@@ -202,6 +202,21 @@ final class Monitor_Review {
 			);
 		}
 
+		// For a form whose responses are saved, the owner's own verdict on the
+		// ones it let through is the best guide to whether enforcing is safe.
+		$decided = Decisions::monitored( $context, $summary['since'] );
+		if ( null !== $decided && $decided['responses'] > 0 ) {
+			$parts[] = esc_html(
+				sprintf(
+					/* translators: 1: number of saved responses monitor mode let through that would otherwise have been blocked, 2: how many of them were marked spam, 3: how many were marked not spam. */
+					_n( 'Of the %1$s saved response it would have blocked, you marked %2$s as spam and %3$s as not spam.', 'Of the %1$s saved responses it would have blocked, you marked %2$s as spam and %3$s as not spam.', $decided['responses'], 'onsite-spam-guard' ),
+					number_format_i18n( $decided['responses'] ),
+					number_format_i18n( $decided['spam'] ),
+					number_format_i18n( $decided['not_spam'] )
+				)
+			);
+		}
+
 		$links = [];
 		if ( $summary['total'] > 0 ) {
 			$links[] = sprintf(

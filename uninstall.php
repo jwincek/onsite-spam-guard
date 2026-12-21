@@ -66,6 +66,7 @@ function simple_spam_shield_uninstall_site(): void {
 		'simple_spam_shield_trust_proxy',
 		'simple_spam_shield_token_secret',
 		'simple_spam_shield_db_version',
+		'simple_spam_shield_decisions',
 	];
 
 	foreach ( $options as $option ) {
@@ -102,6 +103,13 @@ function simple_spam_shield_uninstall_site(): void {
 
 	// 6. Clear the scheduled retention-purge cron event.
 	wp_clear_scheduled_hook( 'simple_spam_shield_purge_logs' );
+
+	// 7. Delete the verdict and decision stored on saved form responses
+	// (Decisions::META_*). The responses themselves belong to the form plugin
+	// and stay.
+	foreach ( [ '_simple_spam_shield_verdict', '_simple_spam_shield_guards', '_simple_spam_shield_decision' ] as $meta_key ) {
+		delete_post_meta_by_key( $meta_key );
+	}
 }
 
 // Run for every site on a network, or just the current site otherwise.

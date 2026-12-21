@@ -665,6 +665,26 @@ final class Admin {
 			echo '</p>';
 		}
 
+		// The owner's own spam / not-spam decisions on saved responses, counted
+		// against the verdict the plugin gave each one.
+		$decisions = Decisions::totals();
+		$contexts  = Contexts::all();
+		foreach ( array_keys( $decisions['counts'] ) as $context ) {
+			$described = Decisions::describe( (string) $context );
+			if ( '' === $described || null === $decisions['since'] ) {
+				continue;
+			}
+			echo '<p class="description">';
+			printf(
+				/* translators: 1: form type, e.g. "Jetpack contact forms", 2: date counting began, 3: list of counts, e.g. "2 responses it blocked you marked not spam". */
+				esc_html__( '%1$s, your decisions since %2$s: %3$s.', 'onsite-spam-guard' ),
+				esc_html( $contexts[ $context ]['label'] ?? (string) $context ),
+				esc_html( wp_date( (string) get_option( 'date_format', 'F j, Y' ), $decisions['since'] ) ),
+				esc_html( $described )
+			);
+			echo '</p>';
+		}
+
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="onsite-spam-guard-spam-logs">';
 		$table->display();
