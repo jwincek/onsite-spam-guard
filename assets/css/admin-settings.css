@@ -21,3 +21,12 @@
 .onsite-spam-guard-tabs {
 	margin-bottom: 1em;
 }
+
+/*
+ * WordPress's number "small-text" (65px) shows about four digits. Fields whose
+ * range runs past that (a day in seconds, the log's entry limit) get room for
+ * their largest value.
+ */
+.onsite-spam-guard-settings input[type="number"].onsite-spam-guard-wide-number {
+	width: 8em;
+}

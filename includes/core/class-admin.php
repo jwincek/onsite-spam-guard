@@ -935,16 +935,28 @@ final class Admin {
 		add_settings_field( $option, $label, function () use ( $option, $default, $min, $max, $suffix ) {
 			$value = get_option( $option, $default );
 			printf(
-				'<input type="number" name="%s" value="%d" min="%d" max="%d" class="small-text">',
+				'<input type="number" name="%s" value="%d" min="%d" max="%d" class="%s">',
 				esc_attr( $option ),
 				esc_attr( $value ),
 				absint( $min ),
-				absint( $max )
+				absint( $max ),
+				esc_attr( self::number_class( $max ) )
 			);
 			if ( $suffix ) {
 				echo ' ' . esc_html( $suffix );
 			}
 		}, $page, $section );
+	}
+
+	/**
+	 * The class for a number field. WordPress's `small-text` number field shows
+	 * about four digits, so a field whose range runs past that (a day in
+	 * seconds, the log's entry limit) also gets room for its largest value.
+	 *
+	 * @param int $max The field's largest value.
+	 */
+	public static function number_class( int $max ): string {
+		return strlen( (string) $max ) > 4 ? 'small-text onsite-spam-guard-wide-number' : 'small-text';
 	}
 
 	/**
@@ -974,11 +986,12 @@ final class Admin {
 
 		add_settings_field( $name, $label, static function () use ( $name, $option, $context, $min, $max ): void {
 			printf(
-				'<input type="number" name="%1$s" value="%2$s" min="%3$d" max="%4$d" step="1" class="small-text"> <span class="description">%5$s</span>',
+				'<input type="number" name="%1$s" value="%2$s" min="%3$d" max="%4$d" step="1" class="%5$s"> <span class="description">%6$s</span>',
 				esc_attr( $name ),
 				esc_attr( (string) get_option( $name, '' ) ),
 				absint( $min ),
 				absint( $max ),
+				esc_attr( self::number_class( $max ) ),
 				esc_html( self::inherited_description( $option, $context ) )
 			);
 		}, $page, $section );

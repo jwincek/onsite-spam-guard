@@ -160,6 +160,8 @@ switch ( $mode ) {
 		$check( 1 === preg_match( '/name="simple_spam_shield_placeholder_phone_log_only" value="1"\s+checked/', $settings ) && 1 === preg_match( '/name="simple_spam_shield_name_url_log_only" value="1"\s+>/', $settings ), 'the Guards tab shows each check\'s Log only setting, on for the checks that start on trial' );
 		$check( str_contains( $settings, 'Nothing logged yet' ), 'and what a check on trial has caught so far' );
 		$check( 1 === preg_match( '/name="simple_spam_shield_log_ip" value="full"\s+checked/', $settings ), 'the Logging tab offers the IP address setting, at full by default' );
+		$wide = static fn( string $name ): bool => 1 === preg_match( '/name="' . preg_quote( $name, '/' ) . '"[^>]*class="[^"]*onsite-spam-guard-wide-number/', $settings );
+		$check( $wide( Database_Manager::MAX_ENTRIES_KEY ) && $wide( 'simple_spam_shield_duplicate_window_seconds' ) && $wide( Contexts::option( 'simple_spam_shield_duplicate_window_seconds', 'comment' ) ) && ! $wide( 'simple_spam_shield_time_gate_seconds' ), 'number fields whose range runs past four digits are wide enough to show it' );
 
 		$open_page( 'onsite-spam-guard-spam-logs' );
 		ob_start();

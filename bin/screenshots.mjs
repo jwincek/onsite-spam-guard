@@ -161,6 +161,9 @@ function seedLogs() {
 		global $wpdb;
 		$t = \\Simple_Spam_Shield\\Core\\Database_Manager::table_name();
 		$rows = [
+			// A check on trial: logged and let through, shown as "Logged only".
+			[ "placeholder_phone", "placeholder_phone", "jetpack_form", "Submission rejected — the phone number is a placeholder.", "Free website audit for your business. Call (555) 555-0142 today.", "198.51.100.77", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", "log_only" ],
+			[ "name_url",   "name_url",            "comment",      "Submission rejected — the name contains a link.", "Nice article, thanks for sharing.", "203.0.113.45", "Mozilla/5.0 (compatible; LinkBot/3.0)" ],
 			[ "honeypot",   "honeypot,link_limit", "comment",      "Submission rejected.", "Cheap meds, best prices: http://example.invalid http://example.invalid http://example.invalid http://example.invalid", "203.0.113.14", "Mozilla/5.0 (compatible; SpamBot/2.1)" ],
 			[ "link_limit", "link_limit",          "jetpack_form", "Too many links in the submission.", "Great site! Visit http://example.invalid and http://example.invalid and http://example.invalid and http://example.invalid", "203.0.113.87", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" ],
 			[ "time_gate",  "time_gate",           "woo_review",   "Submission completed too quickly.", "Amazing product buy now", "198.51.100.32", "python-requests/2.31.0" ],

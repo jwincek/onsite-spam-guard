@@ -4,7 +4,7 @@ Tags: spam, antispam, comments, honeypot, woocommerce
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.7.4
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -176,9 +176,19 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 3. The Per-form tab — override any threshold for one form, see the starting values a form brings with it, or run a single form in monitor mode and see what enforcing it would catch.
 4. The Allowlist tab — allowed IPs, CIDR ranges and emails, the trusted-proxy option, and a check that it matches how your server is reached.
 5. The Logging tab — log retention and size, how much of each IP address to keep, and the option to keep or delete data when the plugin is removed.
-6. The Spam Logs viewer — every guard that matched, what monitor mode would have blocked, filters by guard, form and outcome, and per-row and bulk delete.
+6. The Spam Logs viewer — every guard that matched, what monitor mode would have blocked and what a check on trial logged, filters by guard, form and outcome, and per-row and bulk delete.
 
 == Changelog ==
+
+= 1.8.0 =
+* New: four checks aimed at sales outreach and lead-generation messages. "Link in a name" refuses a name field holding a link, and blocks from the start. "Sender at the site's own domain", "Placeholder phone number" and "Site's own web address in the message" start in Log only.
+* New: Log only, for every check. A check on trial records what it would have blocked but blocks nothing, while the other checks keep working. The Guards tab shows what each check on trial has caught, and the Spam Logs can be filtered to those entries. Switch a check to blocking once you trust it.
+* New: if you use Jetpack forms, the responses you mark as spam or not spam in Jetpack's Responses screen are counted against the plugin's own verdict. The Spam Logs screen, a monitored form's review and each check on trial show those counts, so you can see how often it was right.
+* New: the spam log keeps at most 50,000 entries, deleting the oldest first, so a flood of spam can't fill your database. Change it under Logging, "Keep at most".
+* New: choose whether the log keeps each visitor's full IP address, a shortened one, or none. The checks still use the full address while checking a submission. Jetpack forms keep no address when Jetpack is set to forget visitor addresses.
+* Contact Form 7 phone fields are checked for placeholder numbers.
+* The Guards tab describes each check.
+* Fixed: number fields that accept large values, such as the duplicate-detection window in seconds, cut off anything longer than four digits.
 
 = 1.7.4 =
 * Tested with WordPress 7.2.
@@ -283,6 +293,9 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 * Developed by Jerome Wincek, with engineering assistance from Anthropic's Claude.
 
 == Upgrade Notice ==
+
+= 1.8.0 =
+New checks for sales and lead-generation spam: "Link in a name" blocks straight away; three more start in Log only, so you can see what they would catch first. Also a size limit on the spam log, and an option to keep shortened or no IP addresses.
 
 = 1.7.4 =
 Tested with WordPress 7.2. Nothing needs reconfiguring.
