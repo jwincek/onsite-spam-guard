@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The user-facing changelog shipped to WordPress.org lives in the
 `== Changelog ==` section of `readme.txt`; keep the two in sync.
 
+## [Unreleased]
+
+### Internal
+- `AGENTS.md` for coding agents, listing what CONTRIBUTING.md and
+  tests/README.md leave easy to get wrong, and a `CLAUDE.md` that loads it.
+  Both are left out of the plugin package.
+
 ## [1.7.4] - 2026-12-08
 
 ### Changed

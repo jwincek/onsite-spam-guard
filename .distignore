@@ -25,5 +25,7 @@
 /tests
 /README.md
 /CONTRIBUTING.md
+/AGENTS.md
+/CLAUDE.md
 /CHANGELOG.md
 .DS_Store
