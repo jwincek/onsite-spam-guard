@@ -31,7 +31,7 @@ final class Proxy_Diagnostics {
 	/**
 	 * What the server sees for the current request.
 	 *
-	 * @return array{trust_proxy: bool, remote: string, forwarded: string, entries: int, hops: int, resolved: string, allowlisted: bool}
+	 * @return array{trust_proxy: bool, remote: string, forwarded: string, entries: int, hops: int, resolved: string, allowlisted: bool, rate_limited: bool}
 	 */
 	public static function snapshot(): array {
 		$remote    = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
@@ -39,13 +39,16 @@ final class Proxy_Diagnostics {
 		$entries   = array_filter( array_map( 'trim', explode( ',', $forwarded ) ), static fn( $entry ) => '' !== $entry );
 
 		return [
-			'trust_proxy' => (bool) get_option( 'simple_spam_shield_trust_proxy', false ),
-			'remote'      => $remote,
-			'forwarded'   => $forwarded,
-			'entries'     => count( $entries ),
-			'hops'        => Request::trusted_proxy_hops(),
-			'resolved'    => Request::ip(),
-			'allowlisted' => '' !== trim( (string) get_option( 'simple_spam_shield_allowlist', '' ) ),
+			'trust_proxy'  => (bool) get_option( 'simple_spam_shield_trust_proxy', false ),
+			'remote'       => $remote,
+			'forwarded'    => $forwarded,
+			'entries'      => count( $entries ),
+			'hops'         => Request::trusted_proxy_hops(),
+			'resolved'     => Request::ip(),
+			'allowlisted'  => '' !== trim( (string) get_option( 'simple_spam_shield_allowlist', '' ) ),
+			// Blocking, not just logging: a rate limit in log-only mode refuses
+			// nobody, however many visitors share an address.
+			'rate_limited' => (bool) get_option( 'simple_spam_shield_rate_limit_enabled', false ) && ! Guard_Runner::is_log_only( 'rate_limit' ),
 		];
 	}
 
@@ -65,6 +68,17 @@ final class Proxy_Diagnostics {
 					'status'      => self::GOOD,
 					'label'       => __( 'Visitor addresses come from the direct connection', 'onsite-spam-guard' ),
 					'description' => __( 'Trust proxy headers is off, and this request arrived with no forwarded header, so the site does not appear to be behind a proxy. That is the safe configuration for a site reached directly.', 'onsite-spam-guard' ),
+				];
+			}
+
+			// Every visitor appearing as the proxy is a nuisance for most
+			// guards, but with the rate limit blocking it is one shared
+			// allowance: a single busy window refuses everyone (#61).
+			if ( ! empty( $snap['rate_limited'] ) ) {
+				return [
+					'status'      => self::CRITICAL,
+					'label'       => __( 'Every visitor may share one rate limit: this site may be behind a proxy that Onsite Spam Guard is not using', 'onsite-spam-guard' ),
+					'description' => __( 'This request arrived with a forwarded header, which usually means a proxy or load balancer sits in front of the site. With Trust proxy headers off, every visitor appears to come from the proxy, and the rate limit is on, so all visitors draw on one allowance: a single busy window can refuse everyone\'s submissions to the protected forms until it passes. If the proxy is yours and the server accepts traffic only through it, turn Trust proxy headers on. Otherwise, turn the rate limit off.', 'onsite-spam-guard' ),
 				];
 			}
 

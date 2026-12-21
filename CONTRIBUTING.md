@@ -141,7 +141,7 @@ config/                JSON definitions (guard rules, default settings)
 includes/api.php       Public functions other plugins call (simple_spam_shield_check() …)
 includes/core/         Infrastructure: Config, Guard_Runner, Database_Manager, Contexts,
                        Monitor_Review, Decisions, Proxy_Diagnostics, Request, Token,
-                       Assets, Admin
+                       Assets, Admin, At_A_Glance
 includes/guards/       One class per spam check
 includes/integrations/ One thin consumer per protected form (comments, WooCommerce,
                        Jetpack, Contact Form 7, WP Job Manager, BuddyPress messages,

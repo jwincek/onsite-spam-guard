@@ -175,6 +175,35 @@ switch ( $mode ) {
 			? call_user_func( $tests['direct']['onsite_spam_guard_trusted_proxy']['test'] )
 			: [];
 		$check( in_array( $health['status'] ?? '', [ Proxy_Diagnostics::GOOD, Proxy_Diagnostics::RECOMMENDED, Proxy_Diagnostics::CRITICAL ], true ), 'the Site Health test runs' );
+
+		// Behind a proxy the plugin is not using, every visitor shares one
+		// address: with the rate limit blocking, that is critical (#61).
+		$proxy_test   = $tests['direct']['onsite_spam_guard_trusted_proxy']['test'] ?? null;
+		$rate_was     = get_option( 'simple_spam_shield_rate_limit_enabled', null );
+		$log_only_was = get_option( 'simple_spam_shield_rate_limit_log_only', null );
+		$trust_was    = get_option( 'simple_spam_shield_trust_proxy', null );
+		$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.9';
+		update_option( 'simple_spam_shield_trust_proxy', false );
+		update_option( 'simple_spam_shield_rate_limit_enabled', true );
+		update_option( 'simple_spam_shield_rate_limit_log_only', false );
+		$blocking = $proxy_test ? call_user_func( $proxy_test ) : [];
+		update_option( 'simple_spam_shield_rate_limit_log_only', true );
+		$logging = $proxy_test ? call_user_func( $proxy_test ) : [];
+		update_option( 'simple_spam_shield_rate_limit_enabled', false );
+		$off = $proxy_test ? call_user_func( $proxy_test ) : [];
+		unset( $_SERVER['HTTP_X_FORWARDED_FOR'] );
+		foreach ( [ 'simple_spam_shield_rate_limit_enabled' => $rate_was, 'simple_spam_shield_rate_limit_log_only' => $log_only_was, 'simple_spam_shield_trust_proxy' => $trust_was ] as $option => $was ) {
+			null === $was ? delete_option( $option ) : update_option( $option, $was );
+		}
+		$check(
+			Proxy_Diagnostics::CRITICAL === ( $blocking['status'] ?? '' ) && Proxy_Diagnostics::RECOMMENDED === ( $logging['status'] ?? '' ) && Proxy_Diagnostics::RECOMMENDED === ( $off['status'] ?? '' ),
+			sprintf( 'behind an unused proxy, Site Health is critical with the rate limit blocking, and recommended with it logging only or off (%s, %s, %s)', $blocking['status'] ?? '-', $logging['status'] ?? '-', $off['status'] ?? '-' )
+		);
+
+		// The week's count in the dashboard's At a Glance box (#60).
+		$glance = apply_filters( 'dashboard_glance_items', [] );
+		$lines  = is_array( $glance ) ? array_values( array_filter( $glance, static fn( $item ): bool => 1 === preg_match( '/\\d[\\d,.]* blocked as spam this week/', (string) $item ) ) ) : [];
+		$check( 1 === count( $lines ) && str_contains( $lines[0], 'page=onsite-spam-guard-spam-logs&#038;filter_outcome=blocked' ), 'At a Glance shows the week\'s blocked count, linked to the log' );
 		break;
 
 	case 'guards':
