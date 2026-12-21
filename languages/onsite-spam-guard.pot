@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T21:17:38+00:00\n"
+"POT-Creation-Date: 2026-12-21T21:24:07+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.7.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -481,61 +481,65 @@ msgstr ""
 msgid "%1$s, your decisions since %2$s: %3$s."
 msgstr ""
 
-#: includes/core/class-admin.php:811
+#: includes/core/class-admin.php:806
+msgid "Enabled"
+msgstr ""
+
+#: includes/core/class-admin.php:812
 msgid "Log only"
 msgstr ""
 
-#: includes/core/class-admin.php:839
+#: includes/core/class-admin.php:841
 msgid "Logging is off, so nothing it catches is recorded. Turn logging on in the Logging tab to see its record."
 msgstr ""
 
-#: includes/core/class-admin.php:841
+#: includes/core/class-admin.php:843
 msgid "Nothing logged yet: no submission still in the log was objected to by this check alone."
 msgstr ""
 
 #. translators: %d: number of log entries.
-#: includes/core/class-admin.php:845
+#: includes/core/class-admin.php:847
 #, php-format
 msgid "Logged %d submission that blocking with this check would have stopped."
 msgid_plural "Logged %d submissions that blocking with this check would have stopped."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/core/class-admin.php:847
+#: includes/core/class-admin.php:850
 #: includes/core/class-monitor-review.php:231
 msgid "View them"
 msgstr ""
 
 #. translators: 1: responses marked as spam, 2: responses marked as not spam.
-#: includes/core/class-admin.php:858
+#: includes/core/class-admin.php:861
 #, php-format
 msgid "Of the Jetpack responses it flagged, you marked %1$d as spam and %2$d as not spam."
 msgstr ""
 
-#: includes/core/class-admin.php:955
+#: includes/core/class-admin.php:958
 msgid "Mode"
 msgstr ""
 
-#: includes/core/class-admin.php:958
+#: includes/core/class-admin.php:961
 msgid "Use the site-wide setting"
 msgstr ""
 
-#: includes/core/class-admin.php:959
+#: includes/core/class-admin.php:962
 msgid "Enforce — block submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:960
+#: includes/core/class-admin.php:963
 msgid "Monitor — log only, block nothing"
 msgstr ""
 
 #. translators: %s: the value this form inherits when the field is blank.
-#: includes/core/class-admin.php:1021
+#: includes/core/class-admin.php:1024
 #, php-format
 msgid "blank = use the default for this form (%s)"
 msgstr ""
 
 #. translators: %s: the global value this form inherits when the field is blank.
-#: includes/core/class-admin.php:1026
+#: includes/core/class-admin.php:1029
 #, php-format
 msgid "blank = use the global value (%s)"
 msgstr ""
