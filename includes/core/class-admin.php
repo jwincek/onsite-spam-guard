@@ -155,11 +155,29 @@ final class Admin {
 			)
 			: __( 'as long as the plugin is active', 'onsite-spam-guard' );
 
-		$content = sprintf(
-			/* translators: %s: how long log entries are kept, such as "30 days", or "as long as the plugin is active". */
-			__( 'Onsite Spam Guard blocks spam submissions on comment, review, and contact forms. When a submission is blocked, the plugin records the visitor IP address, browser user-agent string, and a short excerpt of the submitted content in a log on this site, to help the site owner review false positives and tune spam protection. These entries are stored for %s and are not shared with any third party.', 'onsite-spam-guard' ),
-			$retention
-		);
+		// What the log keeps of each visitor's address follows the Logging
+		// tab, so the suggested text does too. Each is a whole sentence, so
+		// translators never assemble one from fragments.
+		$mode = Request::log_ip_mode();
+		if ( Request::LOG_IP_NONE === $mode ) {
+			$content = sprintf(
+				/* translators: %s: how long log entries are kept, such as "30 days", or "as long as the plugin is active". */
+				__( 'Onsite Spam Guard blocks spam submissions on comment, review, and contact forms. When a submission is blocked, the plugin records the browser user-agent string and a short excerpt of the submitted content in a log on this site, to help the site owner review false positives and tune spam protection. It does not record the visitor IP address. These entries are stored for %s and are not shared with any third party.', 'onsite-spam-guard' ),
+				$retention
+			);
+		} elseif ( Request::LOG_IP_SHORTENED === $mode ) {
+			$content = sprintf(
+				/* translators: %s: how long log entries are kept, such as "30 days", or "as long as the plugin is active". */
+				__( 'Onsite Spam Guard blocks spam submissions on comment, review, and contact forms. When a submission is blocked, the plugin records a shortened form of the visitor IP address (with its last part removed), the browser user-agent string, and a short excerpt of the submitted content in a log on this site, to help the site owner review false positives and tune spam protection. These entries are stored for %s and are not shared with any third party.', 'onsite-spam-guard' ),
+				$retention
+			);
+		} else {
+			$content = sprintf(
+				/* translators: %s: how long log entries are kept, such as "30 days", or "as long as the plugin is active". */
+				__( 'Onsite Spam Guard blocks spam submissions on comment, review, and contact forms. When a submission is blocked, the plugin records the visitor IP address, browser user-agent string, and a short excerpt of the submitted content in a log on this site, to help the site owner review false positives and tune spam protection. These entries are stored for %s and are not shared with any third party.', 'onsite-spam-guard' ),
+				$retention
+			);
+		}
 
 		wp_add_privacy_policy_content( 'Onsite Spam Guard', wp_kses_post( wpautop( $content ) ) );
 	}
@@ -437,6 +455,36 @@ final class Admin {
 		self::add_toggle( 'simple_spam_shield_log_blocked', __( 'Log blocked submissions to database', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', true );
 		self::add_number( 'simple_spam_shield_log_retention_days', __( 'Delete logs older than', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', 30, 0, 3650, __( 'days (0 = keep forever)', 'onsite-spam-guard' ) );
 		self::add_number( Database_Manager::MAX_ENTRIES_KEY, __( 'Keep at most', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', Database_Manager::DEFAULT_MAX_ENTRIES, 0, 10000000, __( 'entries, deleting the oldest first (0 = no limit)', 'onsite-spam-guard' ) );
+
+		register_setting( 'onsite-spam-guard', Request::LOG_IP_OPTION, [
+			'type'              => 'string',
+			'sanitize_callback' => static function ( $value ): string {
+				return in_array( $value, Request::LOG_IP_MODES, true ) ? $value : Request::LOG_IP_FULL;
+			},
+			'default'           => Request::LOG_IP_FULL,
+		] );
+
+		add_settings_field( Request::LOG_IP_OPTION, __( 'IP addresses in the log', 'onsite-spam-guard' ), function () {
+			$current = Request::log_ip_mode();
+			$choices = [
+				Request::LOG_IP_FULL      => __( 'Keep the full address', 'onsite-spam-guard' ),
+				Request::LOG_IP_SHORTENED => __( 'Keep a shortened address, with its last part removed (192.0.2.15 is kept as 192.0.2.0)', 'onsite-spam-guard' ),
+				Request::LOG_IP_NONE      => __( 'Keep no address', 'onsite-spam-guard' ),
+			];
+
+			echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'IP addresses in the log', 'onsite-spam-guard' ) . '</legend>';
+			foreach ( $choices as $value => $label ) {
+				printf(
+					'<label><input type="radio" name="%s" value="%s" %s> %s</label><br>',
+					esc_attr( Request::LOG_IP_OPTION ),
+					esc_attr( $value ),
+					checked( $current, $value, false ),
+					esc_html( $label )
+				);
+			}
+			echo '</fieldset>';
+			echo '<p class="description">' . esc_html__( 'The checks always use the full address while they check a submission; this only changes what the log keeps. Choosing to keep less also applies to the entries already in the log. Jetpack forms keep no address when Jetpack is set to forget visitor addresses.', 'onsite-spam-guard' ) . '</p>';
+		}, $logging_page, 'simple_spam_shield_logging' );
 		self::add_toggle( 'simple_spam_shield_delete_data_on_uninstall', __( 'Delete all plugin data (spam logs and settings) when this plugin is deleted', 'onsite-spam-guard' ), $logging_page, 'simple_spam_shield_logging', true );
 	}
 

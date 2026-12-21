@@ -20,6 +20,7 @@ use Simple_Spam_Shield\Core\Decisions;
 use Simple_Spam_Shield\Core\Guard_Runner;
 use Simple_Spam_Shield\Core\Monitor_Review;
 use Simple_Spam_Shield\Core\Proxy_Diagnostics;
+use Simple_Spam_Shield\Core\Request;
 use Simple_Spam_Shield\Guards\Honeypot;
 use Simple_Spam_Shield\Integrations\Jetpack_Forms;
 
@@ -158,6 +159,7 @@ switch ( $mode ) {
 		$check( str_contains( $settings, 'simple_spam_shield_monitor_mode' ), 'the settings page renders its fields' );
 		$check( 1 === preg_match( '/name="simple_spam_shield_placeholder_phone_log_only" value="1"\s+checked/', $settings ) && 1 === preg_match( '/name="simple_spam_shield_name_url_log_only" value="1"\s+>/', $settings ), 'the Guards tab shows each check\'s Log only setting, on for the checks that start on trial' );
 		$check( str_contains( $settings, 'Nothing logged yet' ), 'and what a check on trial has caught so far' );
+		$check( 1 === preg_match( '/name="simple_spam_shield_log_ip" value="full"\s+checked/', $settings ), 'the Logging tab offers the IP address setting, at full by default' );
 
 		$open_page( 'onsite-spam-guard-spam-logs' );
 		ob_start();
@@ -199,13 +201,14 @@ switch ( $mode ) {
 		$check( false === get_option( Monitor_Review::SINCE ), 'turning monitor mode off clears its start time' );
 
 		// One form monitored on its own, then enforced from its review.
-		$mode  = Contexts::option( 'simple_spam_shield_monitor_mode', 'comment' );
-		$since = Contexts::option( Monitor_Review::SINCE, 'comment' );
-		update_option( $mode, 'monitor' );
+		// Not $mode: that names the stage, for the failure message.
+		$form_mode = Contexts::option( 'simple_spam_shield_monitor_mode', 'comment' );
+		$since     = Contexts::option( Monitor_Review::SINCE, 'comment' );
+		update_option( $form_mode, 'monitor' );
 		$check( is_numeric( get_option( $since ) ), 'monitoring one form records when it began' );
 		Monitor_Review::enforce( 'comment' );
-		$check( 'enforce' === get_option( $mode ) && false === get_option( $since ), 'enforcing it from the review stores enforce and clears the start time' );
-		delete_option( $mode );
+		$check( 'enforce' === get_option( $form_mode ) && false === get_option( $since ), 'enforcing it from the review stores enforce and clears the start time' );
+		delete_option( $form_mode );
 
 		// Checks on trial (#75). Activation stored each check's defaults.
 		$check( (bool) get_option( Guard_Runner::log_only_option( 'placeholder_phone' ) ) && false === (bool) get_option( Guard_Runner::log_only_option( 'name_url' ) ), 'activation puts the new checks on trial, except the link-in-a-name check' );
@@ -225,6 +228,28 @@ switch ( $mode ) {
 		$verdict = Guard_Runner::run( array_merge( $submission( $token ), [ 'author' => 'https://seo.example', 'content' => 'A third comment.' ] ), 'comment' );
 		$check( is_wp_error( $verdict ) && 'name_url' === ( $latest_row()['guard'] ?? '' ), 'a link in the name is blocked from the start' );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		// IP addresses in the log (#77). Choosing to keep less rewrites the
+		// entries already logged, so this works on its own two rows and
+		// restores the earlier ones' addresses afterwards.
+		$earlier = $wpdb->get_results( "SELECT id, ip_address FROM {$log_table}" );
+		Guard_Runner::run( $submission( $token, 'https://spam.example/ip-1' ), 'comment' );
+		// get_col() reports an empty string as null; strval() puts it back.
+		$ips = static fn(): array => array_map( 'strval', $wpdb->get_col( $wpdb->prepare( "SELECT ip_address FROM {$log_table} WHERE id > %d ORDER BY id", $kept ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$check( [ '192.0.2.10' ] === $ips(), 'by default the log keeps the full address' );
+
+		update_option( Request::LOG_IP_OPTION, Request::LOG_IP_SHORTENED );
+		Guard_Runner::run( $submission( $token, 'https://spam.example/ip-2' ), 'comment' );
+		$check( [ '192.0.2.0', '192.0.2.0' ] === $ips(), 'choosing shortened addresses shortens new entries and the ones already logged' );
+
+		update_option( Request::LOG_IP_OPTION, Request::LOG_IP_NONE );
+		$check( [ '', '' ] === $ips(), 'choosing none clears them' );
+
+		delete_option( Request::LOG_IP_OPTION );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( $earlier as $row ) {
+			$wpdb->update( $log_table, [ 'ip_address' => $row->ip_address ], [ 'id' => $row->id ] );
+		}
 		break;
 
 	/*
@@ -366,8 +391,8 @@ switch ( $mode ) {
 
 		// A form monitored on its own: the review counts decisions on the
 		// responses it would have blocked, from when monitoring began.
-		$mode = Contexts::option( 'simple_spam_shield_monitor_mode', Jetpack_Forms::CONTEXT );
-		update_option( $mode, 'monitor' );
+		$form_mode = Contexts::option( 'simple_spam_shield_monitor_mode', Jetpack_Forms::CONTEXT );
+		update_option( $form_mode, 'monitor' );
 		[ $monitored, $is_spam ] = $respond( 'Monitored response from the smoke test.', 'https://spam.example/monitored' );
 		$check( ! $is_spam && 'monitored' === get_post_meta( $monitored, Decisions::META_VERDICT, true ), 'a monitored response is let through and says so' );
 		$move( $monitored, 'spam' );
@@ -376,7 +401,7 @@ switch ( $mode ) {
 		ob_start();
 		Monitor_Review::render( Jetpack_Forms::CONTEXT );
 		$check( str_contains( (string) ob_get_clean(), 'Of the 1 saved response it would have blocked, you marked 1 as spam and 0 as not spam.' ), 'and the review says so' );
-		delete_option( $mode );
+		delete_option( $form_mode );
 		$_POST = [];
 		break;
 

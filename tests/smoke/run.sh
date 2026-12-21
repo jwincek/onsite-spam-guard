@@ -16,7 +16,8 @@
 #   4. Admin: settings, menu, settings page, spam log page, Site Health test.
 #   5. Guard pipeline: a genuine comment passes, honeypot spam is blocked,
 #      monitor mode lets it through and logs it, a check on trial logs
-#      without blocking, and blocks once switched on.
+#      without blocking, and blocks once switched on, and the log keeps as
+#      much of each address as the IP setting says.
 #   6. Abilities: registered, admin-only and free of personal data on
 #      WordPress 6.9+; absent and harmless below it.
 #   7. Every integration initialises with its host plugin absent.

@@ -21,7 +21,7 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 | Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `StructuralChecksTest` — a link in the name, a sender at the site's own domain, placeholder phone numbers and the site's own address in the message · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
 | Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
-| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` |
+| Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `LogIpTest` — how much of each IP address the log keeps, rewriting entries already logged, Jetpack's forget-IP filter, and the privacy-policy text · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` |
 
 ## Smoke test on a real WordPress
 
@@ -74,13 +74,15 @@ directly. Reset the ones a test uses in `setUp()`:
 | `filters`, `actions` | `add_filter()` / `apply_filters()` and `add_action()` / `do_action()`: callbacks are recorded and run |
 | `doing_it_wrong` | each `_doing_it_wrong()` call, so a test can assert one was raised |
 | `log_rows` | rows passed to `$wpdb->insert()` |
-| `queries`, `results`, `var`, `row` | `$wpdb->prepare()` records each query with its arguments; `get_results()`, `get_var()` and `get_row()` return whatever a test put in `results`, `var` and `row` |
+| `queries`, `results`, `var`, `row`, `col` | `$wpdb->prepare()` records each query with its arguments; `get_results()`, `get_var()`, `get_row()` and `get_col()` return whatever a test put in `results`, `var`, `row` and `col` |
+| `privacy_policy` | `wp_add_privacy_policy_content()`, keyed by plugin name |
 | `executed`, `affected` | each SQL string passed to `$wpdb->query()`; what it returns (rows affected) |
 | `rand` | what `wp_rand()` returns; unset, it returns its maximum, so a "1 in N" draw never fires |
 | `post_meta` | `get_post_meta()`, `update_post_meta()`, `delete_post_meta()`, keyed post ID → key → value |
 | `wp_queries`, `wp_query_hook` | each `new WP_Query()` records its arguments in `wp_queries`; `found_posts` is whatever the `wp_query_hook` callable returns for them |
 
-`wp_die()` is stubbed to **throw** a `RuntimeException`, so the hard-block path
+`wp_privacy_anonymize_ip()` is core's own function, copied, so a test sees the
+address the plugin would log. `wp_die()` is stubbed to **throw** a `RuntimeException`, so the hard-block path
 can be asserted. `WP_Error` mirrors core's interface (`add()`, `has_errors()`,
 `get_error_codes()`, `get_error_messages()`, `get_error_data()` …), so code that
 builds on an existing error behaves as it does in WordPress. `WP_Post` is a

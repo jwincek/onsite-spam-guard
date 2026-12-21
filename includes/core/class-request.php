@@ -26,6 +26,81 @@ namespace Simple_Spam_Shield\Core;
 
 final class Request {
 
+	/** Option: how much of each visitor's address the spam log keeps. */
+	public const LOG_IP_OPTION = 'simple_spam_shield_log_ip';
+
+	/** The log keeps the whole address. The default, and what it always did. */
+	public const LOG_IP_FULL = 'full';
+
+	/**
+	 * The log keeps the address with its last part cleared, by WordPress's
+	 * wp_privacy_anonymize_ip(): the last octet of an IPv4 address, and all
+	 * but the /64 network of an IPv6 one.
+	 */
+	public const LOG_IP_SHORTENED = 'shortened';
+
+	/** The log keeps no address. */
+	public const LOG_IP_NONE = 'none';
+
+	/** Every setting the option accepts. */
+	public const LOG_IP_MODES = [ self::LOG_IP_FULL, self::LOG_IP_SHORTENED, self::LOG_IP_NONE ];
+
+	/**
+	 * How much of each visitor's address the spam log keeps: one of the
+	 * LOG_IP_* values. Anything else stored counts as the default.
+	 */
+	public static function log_ip_mode(): string {
+		$mode = get_option( self::LOG_IP_OPTION, self::LOG_IP_FULL );
+
+		return in_array( $mode, self::LOG_IP_MODES, true ) ? $mode : self::LOG_IP_FULL;
+	}
+
+	/**
+	 * An address reduced to what the given setting keeps.
+	 *
+	 * @param string $ip   An address as the log stores it.
+	 * @param string $mode One of the LOG_IP_* values.
+	 */
+	public static function reduce( string $ip, string $mode ): string {
+		if ( '' === $ip || self::LOG_IP_NONE === $mode ) {
+			return '';
+		}
+
+		return self::LOG_IP_SHORTENED === $mode ? wp_privacy_anonymize_ip( $ip ) : $ip;
+	}
+
+	/**
+	 * The visitor's address as the spam log should record it.
+	 *
+	 * Only what is logged changes: the guards always see the full address
+	 * while they check a submission, through ip() and sender().
+	 *
+	 * @param string $context Submission context.
+	 */
+	public static function ip_to_log( string $context ): string {
+		$ip = self::ip();
+
+		/**
+		 * Filters the visitor address written to the spam log.
+		 *
+		 * Runs after the Logging tab's setting has been applied, so it can
+		 * only see what that setting keeps. Return an empty string to log no
+		 * address. The Jetpack integration uses it to follow Jetpack's own
+		 * `jetpack_contact_form_forget_ip_address` filter for Jetpack forms.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param string $logged  The address about to be logged: full,
+		 *                        shortened, or empty.
+		 * @param string $ip      The visitor's full address.
+		 * @param string $context Submission context.
+		 */
+		/** @var mixed $logged */
+		$logged = apply_filters( 'simple_spam_shield_logged_ip', self::reduce( $ip, self::log_ip_mode() ), $ip, $context );
+
+		return is_string( $logged ) ? $logged : '';
+	}
+
 	/**
 	 * Resolve the visitor's IP address.
 	 *

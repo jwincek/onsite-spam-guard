@@ -73,7 +73,9 @@ No. All protection is invisible. The honeypot field is hidden, and the timing an
 
 = What does it store, and for how long? =
 
-When a submission is blocked, would have been under monitor mode, or was flagged by a check set to Log only (and logging is enabled), the plugin records when it happened, every guard that objected, the form, the reason, whether it was blocked or let through, a short excerpt of the content, the visitor IP address, and the browser user-agent. Entries older than the retention window (default 30 days, configurable; set to 0 to keep them indefinitely) are pruned automatically, and the log keeps at most 50,000 entries (configurable), deleting the oldest first, so a flood of spam can't grow your database without limit. The plugin also registers suggested privacy-policy text you can add to your site's policy.
+When a submission is blocked, would have been under monitor mode, or was flagged by a check set to Log only (and logging is enabled), the plugin records when it happened, every guard that objected, the form, the reason, whether it was blocked or let through, a short excerpt of the content, the visitor IP address, and the browser user-agent. Entries older than the retention window (default 30 days, configurable; set to 0 to keep them indefinitely) are pruned automatically, and the log keeps at most 50,000 entries (configurable), deleting the oldest first, so a flood of spam can't grow your database without limit.
+
+To keep less, choose on the **Logging** tab to keep a shortened IP address (192.0.2.15 is kept as 192.0.2.0) or none at all. The checks still use the full address while they check a submission; only the log changes, and the change also applies to the entries already in it. For Jetpack forms, no address is kept if Jetpack is set to forget visitor addresses. The plugin also registers suggested privacy-policy text you can add to your site's policy, and that text follows this setting.
 
 On each Jetpack form response, it also stores its own verdict (blocked, would have blocked, passed or allowlisted), the checks that objected, and, if you move the response between the inbox and spam, your decision. These hold no personal data and stay with the response, which Jetpack keeps; the Spam Logs screen totals your decisions so you can see how often the plugin was wrong.
 
@@ -173,7 +175,7 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 2. The Guards tab — individual guard toggles, Log only for trialling a check, and the thresholds that apply to every form.
 3. The Per-form tab — override any threshold for one form, see the starting values a form brings with it, or run a single form in monitor mode and see what enforcing it would catch.
 4. The Allowlist tab — allowed IPs, CIDR ranges and emails, the trusted-proxy option, and a check that it matches how your server is reached.
-5. The Logging tab — log retention and the option to keep or delete data when the plugin is removed.
+5. The Logging tab — log retention and size, how much of each IP address to keep, and the option to keep or delete data when the plugin is removed.
 6. The Spam Logs viewer — every guard that matched, what monitor mode would have blocked, filters by guard, form and outcome, and per-row and bulk delete.
 
 == Changelog ==
