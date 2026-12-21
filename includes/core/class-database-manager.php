@@ -447,6 +447,85 @@ final class Database_Manager {
 	}
 
 	/**
+	 * Hook the clean-up of addresses already in the log to the setting.
+	 */
+	public static function init(): void {
+		// add_option_{name} when the setting is first saved, update_option_
+		// {name} when it changes. Both fire after the value is stored.
+		add_action( 'add_option_' . Request::LOG_IP_OPTION, [ __CLASS__, 'apply_ip_setting' ] );
+		add_action( 'update_option_' . Request::LOG_IP_OPTION, [ __CLASS__, 'apply_ip_setting' ] );
+	}
+
+	/**
+	 * Bring the addresses already in the log down to the current setting.
+	 *
+	 * Choosing to keep less applies to what was kept before, not only to new
+	 * entries; otherwise full addresses would stay for the whole retention
+	 * period after the owner chose not to keep them. Going back to full keeps
+	 * nothing more: what was cleared is gone.
+	 */
+	public static function apply_ip_setting(): void {
+		self::reduce_ips( Request::log_ip_mode() );
+	}
+
+	/**
+	 * Reduce every address in the log to what a setting keeps.
+	 *
+	 * Shortening is done in PHP with WordPress's own function, so the stored
+	 * result matches what new entries get, then written back in batches of
+	 * CASE updates: a full log of different addresses takes a hundred
+	 * queries, not fifty thousand.
+	 *
+	 * @param string $mode One of the Request::LOG_IP_* values.
+	 * @return int Rows changed.
+	 */
+	public static function reduce_ips( string $mode ): int {
+		global $wpdb;
+
+		$table = self::table_name();
+
+		if ( Request::LOG_IP_NONE === $mode ) {
+			return (int) $wpdb->query( "UPDATE {$table} SET ip_address = '' WHERE ip_address <> ''" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table; no input.
+		}
+
+		if ( Request::LOG_IP_SHORTENED !== $mode ) {
+			return 0;
+		}
+
+		$changes = [];
+		foreach ( (array) $wpdb->get_col( "SELECT DISTINCT ip_address FROM {$table} WHERE ip_address <> ''" ) as $ip ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table; no input.
+			$short = Request::reduce( (string) $ip, $mode );
+			if ( $short !== $ip ) {
+				$changes[ (string) $ip ] = $short;
+			}
+		}
+
+		$changed = 0;
+		foreach ( array_chunk( $changes, 500, true ) as $batch ) {
+			$cases  = implode( ' ', array_fill( 0, count( $batch ), 'WHEN %s THEN %s' ) );
+			$in     = implode( ',', array_fill( 0, count( $batch ), '%s' ) );
+			$params = [];
+			foreach ( $batch as $from => $to ) {
+				$params[] = $from;
+				$params[] = $to;
+			}
+
+			// $table is the plugin's own prefixed table; $cases and $in are
+			// placeholder lists built above, and every value is a placeholder.
+			// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter
+			$changed += (int) $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$table} SET ip_address = CASE ip_address {$cases} END WHERE ip_address IN ({$in})",
+					...array_merge( $params, array_keys( $batch ) )
+				)
+			);
+			// phpcs:enable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		}
+
+		return $changed;
+	}
+
+	/**
 	 * Count, for each guard in log-only mode, the submissions still in the log
 	 * that only checks in log-only mode objected to — what switching the
 	 * guard on would newly have blocked.

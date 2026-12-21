@@ -440,7 +440,7 @@ final class Guard_Runner {
 			'context'        => $context,
 			'reason'         => $reason,
 			'content'        => $logged_content,
-			'ip_address'     => Request::ip(),
+			'ip_address'     => Request::ip_to_log( $context ),
 			'user_agent'     => sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ?? '' ) ),
 		] );
 	}

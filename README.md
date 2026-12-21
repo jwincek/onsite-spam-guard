@@ -386,6 +386,28 @@ and why, as it does for a retention window shorter than a week. The
 monitored-form review notes when the limit deleted entries during its spell,
 and the stats ability returns `complete_since`. Clearing the log resets it.
 
+**IP addresses.** How much of each visitor's address the log keeps is set on
+the Logging tab (`simple_spam_shield_log_ip`): `full` (the default), `shortened`
+— WordPress's `wp_privacy_anonymize_ip()`, which clears the last octet of an
+IPv4 address and all but the /64 network of an IPv6 one — or `none`. Only the
+log changes: the guards read the full address through `Request::ip()` and
+`Request::sender()` while they check, and what they keep between requests (the
+duplicate and rate-limit transients) holds only a hash of it.
+
+Choosing to keep less applies to the entries already logged, not only to new
+ones: `add_option_` / `update_option_simple_spam_shield_log_ip` run
+`Database_Manager::reduce_ips()`, which clears every address for `none`, and
+for `shortened` shortens each distinct address in PHP and writes them back in
+batches of `CASE` updates. Going back to `full` restores nothing.
+
+The address written to each row comes from `Request::ip_to_log( $context )`,
+after the setting, through the `simple_spam_shield_logged_ip` filter
+(`$logged, $ip, $context`; return `''` to log none). The Jetpack integration
+uses it to follow Jetpack's own `jetpack_contact_form_forget_ip_address`
+filter: a site that tells Jetpack to forget visitor addresses gets none in this
+log for Jetpack forms either. The suggested privacy-policy text follows the
+setting.
+
 ### Abilities (WordPress 6.9+)
 
 The log is readable through WordPress's Abilities API as two read-only

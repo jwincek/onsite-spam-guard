@@ -170,6 +170,10 @@ if ( ! class_exists( 'Simple_Spam_Shield_Test_WPDB' ) ) {
 			return $GLOBALS['simple_spam_shield_test_var'] ?? null;
 		}
 
+		public function get_col( $query = null, $x = 0 ) {
+			return $GLOBALS['simple_spam_shield_test_col'] ?? [];
+		}
+
 		public function get_row( $query = null, $output = null, $y = 0 ) {
 			return $GLOBALS['simple_spam_shield_test_row'] ?? null;
 		}
@@ -218,6 +222,61 @@ if ( ! function_exists( 'current_user_can' ) ) {
 if ( ! function_exists( 'get_current_user_id' ) ) {
 	function get_current_user_id() {
 		return (int) ( $GLOBALS['simple_spam_shield_test_user_id'] ?? 0 );
+	}
+}
+if ( ! function_exists( 'wp_privacy_anonymize_ip' ) ) {
+	// Core's own function (wp-includes/functions.php, WordPress 7.2), so a
+	// test sees exactly the address the plugin would log.
+	function wp_privacy_anonymize_ip( $ip_addr, $ipv6_fallback = false ) {
+		if ( empty( $ip_addr ) ) {
+			return '0.0.0.0';
+		}
+		$ip_prefix = '';
+		$is_ipv6   = substr_count( $ip_addr, ':' ) > 1;
+		$is_ipv4   = ( 3 === substr_count( $ip_addr, '.' ) );
+		if ( $is_ipv6 && $is_ipv4 ) {
+			$ip_prefix = '::ffff:';
+			$ip_addr   = preg_replace( '/^\[?[0-9a-f:]*:/i', '', $ip_addr );
+			$ip_addr   = str_replace( ']', '', $ip_addr );
+			$is_ipv6   = false;
+		}
+		if ( $is_ipv6 ) {
+			$left_bracket  = strpos( $ip_addr, '[' );
+			$right_bracket = strpos( $ip_addr, ']' );
+			$percent       = strpos( $ip_addr, '%' );
+			$netmask       = 'ffff:ffff:ffff:ffff:0000:0000:0000:0000';
+			if ( false !== $left_bracket && false !== $right_bracket ) {
+				$ip_addr = substr( $ip_addr, $left_bracket + 1, $right_bracket - $left_bracket - 1 );
+			} elseif ( false !== $left_bracket || false !== $right_bracket ) {
+				return '::';
+			}
+			if ( false !== $percent ) {
+				$ip_addr = substr( $ip_addr, 0, $percent );
+			}
+			if ( preg_match( '/[^0-9a-f:]/i', $ip_addr ) ) {
+				return '::';
+			}
+			$ip_addr = inet_ntop( inet_pton( $ip_addr ) & inet_pton( $netmask ) );
+			if ( false === $ip_addr ) {
+				return '::';
+			}
+		} elseif ( $is_ipv4 ) {
+			$last_octet_position = strrpos( $ip_addr, '.' );
+			$ip_addr             = substr( $ip_addr, 0, $last_octet_position ) . '.0';
+		} else {
+			return '0.0.0.0';
+		}
+		return $ip_prefix . $ip_addr;
+	}
+}
+if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
+	function wp_add_privacy_policy_content( $plugin_name, $policy_text ) {
+		$GLOBALS['simple_spam_shield_test_privacy_policy'][ $plugin_name ] = $policy_text;
+	}
+}
+if ( ! function_exists( 'wpautop' ) ) {
+	function wpautop( $text, $br = true ) {
+		return '<p>' . $text . '</p>';
 	}
 }
 if ( ! function_exists( 'is_user_logged_in' ) ) {

@@ -58,6 +58,16 @@ The user-facing changelog shipped to WordPress.org lives in the
 - The `onsite-spam-guard/stats` ability reports `log_only`, and
   `onsite-spam-guard/recent-blocks` accepts and returns the `log_only`
   outcome.
+- A Logging-tab setting for how much of each visitor's IP address the log
+  keeps (#77): the full address (the default), a shortened one (WordPress's
+  `wp_privacy_anonymize_ip()`: the last octet of an IPv4 address cleared, an
+  IPv6 address cut to its /64 network), or none. Choosing to keep less also
+  rewrites the entries already logged. The checks still use the full address;
+  only the log changes. The suggested privacy-policy text follows the setting.
+- Jetpack forms log no address when the site has told Jetpack to forget
+  visitor addresses (`jetpack_contact_form_forget_ip_address`).
+- The `simple_spam_shield_logged_ip` filter, for the address written to each
+  log entry.
 - When entries inside the last week have been deleted, by the limit or by a
   retention window shorter than a week, the Spam Logs summary counts from
   when the log is complete ("Blocked since …") and says why, rather than

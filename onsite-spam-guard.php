@@ -96,6 +96,8 @@ function simple_spam_shield_init(): void {
 	\Simple_Spam_Shield\Core\Guard_Runner::init();
 	// Times each spell of monitor mode, and serves its review's "Enforce" link.
 	\Simple_Spam_Shield\Core\Monitor_Review::init();
+	// Applies the IP address setting to the log's existing entries when it changes.
+	\Simple_Spam_Shield\Core\Database_Manager::init();
 
 	// 3. Integration hooks — thin consumers that delegate to the guard pipeline.
 	\Simple_Spam_Shield\Integrations\Comments::init();

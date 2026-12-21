@@ -127,7 +127,10 @@ final class Spam_Logs_List_Table extends \WP_List_Table {
 					get_option( 'date_format' ) . ' ' . get_option( 'time_format' )
 				)
 			),
-			'context', 'ip_address' => esc_html( $item->$column_name ),
+			'context'    => esc_html( $item->context ),
+			// Empty when the log keeps no address, or Jetpack forgets it; a
+			// dash, as the user-agent column shows, rather than a blank cell.
+			'ip_address' => '' === (string) $item->ip_address ? '—' : esc_html( $item->ip_address ),
 			// A monitored or log-only row was let through; say so where the
 			// verdict is read, so it is never mistaken for a block.
 			'reason' => match ( $item->outcome ?? '' ) {

@@ -47,6 +47,10 @@ final class Jetpack_Forms {
 		Decisions::track( self::CONTEXT, self::POST_TYPE );
 		add_action( 'transition_post_status', [ __CLASS__, 'record_decision' ], 10, 3 );
 
+		// A site that tells Jetpack not to keep visitor addresses gets none
+		// in this plugin's log either, for the same submissions.
+		add_filter( 'simple_spam_shield_logged_ip', [ __CLASS__, 'forget_ip' ], 10, 3 );
+
 		if ( ! (bool) get_option( 'simple_spam_shield_protect_jetpack_forms', true ) ) {
 			return;
 		}
@@ -169,6 +173,26 @@ final class Jetpack_Forms {
 		} elseif ( 'publish' === $old_status && 'spam' === $new_status ) {
 			Decisions::record_decision( (int) $post->ID, self::CONTEXT, Decisions::SPAM );
 		}
+	}
+
+	/**
+	 * Log no address for a Jetpack form when the site has told Jetpack to
+	 * forget visitor addresses, through Jetpack's own filter.
+	 *
+	 * @param mixed $logged  The address about to be logged.
+	 * @param mixed $ip      The visitor's full address.
+	 * @param mixed $context Submission context.
+	 * @return mixed The address to log.
+	 */
+	public static function forget_ip( mixed $logged, mixed $ip = '', mixed $context = '' ): mixed {
+		if ( self::CONTEXT !== $context ) {
+			return $logged;
+		}
+
+		/** This filter is documented in Jetpack's contact-form module (jetpack-forms). */
+		$forget = apply_filters( 'jetpack_contact_form_forget_ip_address', false, (string) $ip ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Jetpack's hook, read so its setting is honoured here too.
+
+		return $forget ? '' : $logged;
 	}
 
 	/**
