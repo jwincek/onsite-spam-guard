@@ -799,10 +799,11 @@ final class Admin {
 			$is_log_only = (bool) get_option( $log_only, $log_only_default );
 
 			printf(
-				'<input type="checkbox" name="%s" id="%s" value="1" %s> ',
+				'<label><input type="checkbox" name="%s" id="%s" value="1" %s> %s</label> &nbsp; ',
 				esc_attr( $enabled ),
 				esc_attr( $enabled ),
-				checked( $is_enabled, true, false )
+				checked( $is_enabled, true, false ),
+				esc_html__( 'Enabled', 'onsite-spam-guard' )
 			);
 			printf(
 				'<label><input type="checkbox" name="%s" value="1" %s> %s</label>',
