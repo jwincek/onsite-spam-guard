@@ -53,6 +53,33 @@
 			"enabled_by_default": false,
 			"threshold": 0.6,
 			"weight": 55
+		},
+		"name_url": {
+			"label": "Link in a name",
+			"description": "Rejects submissions whose name field contains a link or markup. No person's name does.",
+			"enabled_by_default": true,
+			"weight": 65
+		},
+		"own_domain_sender": {
+			"label": "Sender at the site's own domain",
+			"description": "Flags anonymous submissions from an email address at this site's own domain, which spam uses to look internal. Logged-in users are exempt.",
+			"enabled_by_default": true,
+			"log_only_by_default": true,
+			"weight": 50
+		},
+		"placeholder_phone": {
+			"label": "Placeholder phone number",
+			"description": "Flags North American phone numbers nobody has: the 555 exchange, one digit throughout, a repeated block of digits, or a run in sequence.",
+			"enabled_by_default": true,
+			"log_only_by_default": true,
+			"weight": 45
+		},
+		"own_domain_message": {
+			"label": "Site's own web address in the message",
+			"description": "Flags messages that name this site's own domain, as sales outreach does (\"I just visited example.com\"). Links to a page on the site are not counted.",
+			"enabled_by_default": true,
+			"log_only_by_default": true,
+			"weight": 40
 		}
 	}
 }

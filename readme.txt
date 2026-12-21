@@ -26,12 +26,16 @@ Protection is built from a pipeline of independent **guards**. Each guard is a s
 * **Link limit** — flags submissions that contain too many URLs.
 * **Keyword block** — rejects submissions matching a configurable blocklist of words or phrases.
 * **Behavioral analysis** (optional) — scores mouse movement, clicks, and time on page to spot bot-like interaction.
+* **Link in a name** — rejects a name field holding a link or markup. No person's name does.
+* **Sender at your own domain** (on trial) — flags anonymous submissions from an email address at your site's own domain, which sales outreach uses to look internal. Logged-in users are exempt.
+* **Placeholder phone number** (on trial) — flags North American numbers nobody has: the 555 exchange, a repeated block of digits, or a run in sequence.
+* **Your own address in the message** (on trial) — flags messages that name your site's own domain, as outreach does ("I just visited example.com"). A link to one of your pages doesn't count.
 
 = Why you might choose it =
 
 * **No external services.** Nothing leaves your site. No accounts, no API keys, no per-submission fees.
 * **No CAPTCHA.** Protection is invisible to legitimate visitors.
-* **Try before you enforce.** Monitor mode records what would have been blocked without blocking anything, for the whole site or a single form, and the Per-form tab sums up what enforcing a form would catch before you switch it on.
+* **Try before you enforce.** Monitor mode records what would have been blocked without blocking anything, for the whole site or a single form, and the Per-form tab sums up what enforcing a form would catch before you switch it on. A single check can be trialled the same way: set to **Log only**, it records what it would have blocked while the other checks keep working.
 * **Tuned per form.** A contact form can be stricter about links than a comment thread, and a form such as a job listing starts with limits that suit it.
 * **Allowlist.** Trusted IPs, CIDR ranges, email addresses, and email domains bypass every guard.
 * **Logging with retention.** Blocked submissions are recorded in a dedicated table with a paginated admin viewer, and old entries are pruned automatically on a schedule you control.
@@ -69,7 +73,7 @@ No. All protection is invisible. The honeypot field is hidden, and the timing an
 
 = What does it store, and for how long? =
 
-When a submission is blocked, or would have been under monitor mode (and logging is enabled), the plugin records when it happened, every guard that objected, the form, the reason, whether it was blocked or let through, a short excerpt of the content, the visitor IP address, and the browser user-agent. Entries older than the retention window (default 30 days, configurable; set to 0 to keep them indefinitely) are pruned automatically, and the log keeps at most 50,000 entries (configurable), deleting the oldest first, so a flood of spam can't grow your database without limit. The plugin also registers suggested privacy-policy text you can add to your site's policy.
+When a submission is blocked, would have been under monitor mode, or was flagged by a check set to Log only (and logging is enabled), the plugin records when it happened, every guard that objected, the form, the reason, whether it was blocked or let through, a short excerpt of the content, the visitor IP address, and the browser user-agent. Entries older than the retention window (default 30 days, configurable; set to 0 to keep them indefinitely) are pruned automatically, and the log keeps at most 50,000 entries (configurable), deleting the oldest first, so a flood of spam can't grow your database without limit. The plugin also registers suggested privacy-policy text you can add to your site's policy.
 
 On each Jetpack form response, it also stores its own verdict (blocked, would have blocked, passed or allowlisted), the checks that objected, and, if you move the response between the inbox and spam, your decision. These hold no personal data and stay with the response, which Jetpack keeps; the Spam Logs screen totals your decisions so you can see how often the plugin was wrong.
 
@@ -147,6 +151,8 @@ You can also monitor a single form while the rest stay protected: on the **Per-f
 
 When you are ready to decide, the **Per-form** tab sums it up beside each monitored form: how long it has been monitored, how many submissions would have been blocked and by which checks, a link to those entries in the spam log, and an **Enforce this form** link that switches it on.
 
+To try a single check instead, tick **Log only** beside it on the **Guards** tab. It then records the submissions it would have blocked, labelled **Logged only (check on trial)** in the spam log, while every other check keeps blocking as usual. Under the check, the Guards tab shows how many it has caught, with a link to them, and — for Jetpack forms — how many of those responses you marked as spam or not spam. Three of the newer checks start this way; untick **Log only** once you're happy with what they catch.
+
 While monitor mode is on for the whole site, a notice on every admin screen reminds you that nothing is being blocked.
 
 = Does it work with caching plugins? =
@@ -164,7 +170,7 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 == Screenshots ==
 
 1. The General tab — switch protection on, trial changes in monitor mode, and choose the forms to protect: comments, WooCommerce reviews, Jetpack, Contact Form 7 and WP Job Manager, plus account registration and BuddyPress messages if you want them.
-2. The Guards tab — individual guard toggles and the thresholds that apply to every form.
+2. The Guards tab — individual guard toggles, Log only for trialling a check, and the thresholds that apply to every form.
 3. The Per-form tab — override any threshold for one form, see the starting values a form brings with it, or run a single form in monitor mode and see what enforcing it would catch.
 4. The Allowlist tab — allowed IPs, CIDR ranges and emails, the trusted-proxy option, and a check that it matches how your server is reached.
 5. The Logging tab — log retention and the option to keep or delete data when the plugin is removed.

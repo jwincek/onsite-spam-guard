@@ -220,6 +220,21 @@ if ( ! function_exists( 'get_current_user_id' ) ) {
 		return (int) ( $GLOBALS['simple_spam_shield_test_user_id'] ?? 0 );
 	}
 }
+if ( ! function_exists( 'is_user_logged_in' ) ) {
+	function is_user_logged_in() {
+		return get_current_user_id() > 0;
+	}
+}
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url( $path = '' ) {
+		return rtrim( (string) ( $GLOBALS['simple_spam_shield_test_home_url'] ?? 'https://site.test' ), '/' ) . '/' . ltrim( (string) $path, '/' );
+	}
+}
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( (string) $url, $component );
+	}
+}
 if ( ! function_exists( 'wp_check_comment_disallowed_list' ) ) {
 	function wp_check_comment_disallowed_list( $author, $email, $url, $comment, $user_ip = '', $user_agent = '' ) {
 		$list = trim( (string) get_option( 'disallowed_keys', '' ) );

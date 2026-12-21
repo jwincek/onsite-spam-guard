@@ -80,7 +80,7 @@ final class DecisionsTest extends TestCase {
 	public function test_last_result_reports_a_pass(): void {
 		Guard_Runner::run( [ 'content' => 'Hello there.' ], 'jetpack_form' );
 
-		$this->assertSame( [ 'outcome' => 'passed', 'guards' => [], 'context' => 'jetpack_form' ], Guard_Runner::last_result() );
+		$this->assertSame( [ 'outcome' => 'passed', 'guards' => [], 'log_only' => [], 'context' => 'jetpack_form' ], Guard_Runner::last_result() );
 	}
 
 	public function test_last_result_reports_a_block_and_the_guards_that_objected(): void {

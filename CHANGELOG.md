@@ -30,6 +30,34 @@ The user-facing changelog shipped to WordPress.org lives in the
   the `simple_spam_shield_log_max_entries` filter. The daily purge enforces
   it, and so does about one insert in a hundred, so a flood of refused
   submissions can't outgrow it between purges.
+- Four structural checks (#75), aimed at the sales outreach and lead-generation
+  messages that pass the existing checks:
+  - **Link in a name** rejects a name field holding a link or markup. It
+    blocks from the start.
+  - **Sender at the site's own domain** flags an anonymous submission from an
+    address at the site's own domain. Logged-in users are exempt.
+  - **Placeholder phone number** flags North American numbers nobody has: the
+    555 exchange, a repeated block of digits, or a run in sequence.
+  - **Site's own address in the message** flags a message naming the site's
+    domain. A link to a page on the site does not count.
+
+  The last three start in log-only mode.
+- **Log only** for every guard (#75): a second checkbox beside each guard on
+  the Guards tab. A guard on trial is evaluated and logged but never blocks,
+  while the others keep working. Submissions only trial guards objected to are
+  logged with the new `log_only` outcome, labelled "Logged only (check on
+  trial)" and filterable in the Spam Logs, and counted in the summary. Under
+  each guard on trial, the Guards tab shows how many it has caught and how
+  many of the Jetpack responses it flagged you marked spam and not spam.
+  Guard definitions accept `log_only_by_default`.
+- The Guards tab shows each guard's description.
+- Contact Form 7 `[tel]` fields are passed to the checks as `phone`, so the
+  placeholder-phone check reads them; they are not screened as content.
+- `Guard_Runner::last_result()` lists the guards on trial that objected under
+  `log_only`, and a Jetpack response's stored guards include them.
+- The `onsite-spam-guard/stats` ability reports `log_only`, and
+  `onsite-spam-guard/recent-blocks` accepts and returns the `log_only`
+  outcome.
 - When entries inside the last week have been deleted, by the limit or by a
   retention window shorter than a week, the Spam Logs summary counts from
   when the log is complete ("Blocked since …") and says why, rather than

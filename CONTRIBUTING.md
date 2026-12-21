@@ -199,14 +199,19 @@ Jetpack field data.
 
 2. **Declare it** in `config/guards.json` with a `label`, `description`,
    `enabled_by_default`, `weight`, and any per-guard thresholds (read in the
-   guard via `$this->config[...]`).
+   guard via `$this->config[...]`). Add `"log_only_by_default": true` to ship
+   it on trial: logged but never blocking until the site owner unticks
+   **Log only**. Do that for any check that could catch real people, and give
+   its `_enabled` and `_log_only` defaults to `config/settings.json` so
+   activation stores them (`StructuralChecksTest` checks the built-in ones
+   agree).
 
 3. **Register it** in `Guard_Runner::definitions()`'s `$builtin_classes`
    (slug → class).
 
-   The on/off toggle appears on the settings page automatically, because
-   `Admin::register_settings()` and the pipeline both read
-   `Guard_Runner::definitions()`. Add a numeric/text setting in
+   The on/off toggle and the Log only checkbox appear on the settings page
+   automatically, because `Admin::register_settings()` and the pipeline both
+   read `Guard_Runner::definitions()`. Add a numeric/text setting in
    `Admin::register_settings()` only if the guard needs a threshold.
 
    If sites should be able to set that threshold **per form**, read it through

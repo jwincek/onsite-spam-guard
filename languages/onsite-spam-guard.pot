@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T20:40:40+00:00\n"
+"POT-Creation-Date: 2026-12-21T21:17:38+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.7.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -67,56 +67,64 @@ msgstr ""
 msgid "Would have blocked:"
 msgstr ""
 
+#: admin/class-spam-logs-list-table.php:135
+msgid "Logged only (check on trial):"
+msgstr ""
+
 #. translators: prefix for the additional guards that also matched a blocked submission.
-#: admin/class-spam-logs-list-table.php:165
+#: admin/class-spam-logs-list-table.php:167
 msgid "also:"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:216
+#: admin/class-spam-logs-list-table.php:218
 msgid "Filter by guard"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:218
+#: admin/class-spam-logs-list-table.php:220
 msgid "All guards"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:229
+#: admin/class-spam-logs-list-table.php:231
 msgid "Filter by context"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:231
+#: admin/class-spam-logs-list-table.php:233
 msgid "All contexts"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:242
+#: admin/class-spam-logs-list-table.php:244
 msgid "Filter by outcome"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:245
+#: admin/class-spam-logs-list-table.php:247
 msgid "All outcomes"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:246
+#: admin/class-spam-logs-list-table.php:248
 msgid "Blocked"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:247
+#: admin/class-spam-logs-list-table.php:249
 msgid "Would have blocked"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:258
+#: admin/class-spam-logs-list-table.php:250
+msgid "Logged only (checks on trial)"
+msgstr ""
+
+#: admin/class-spam-logs-list-table.php:261
 msgid "Filter"
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:267
+#: admin/class-spam-logs-list-table.php:270
 msgid "No blocked submissions recorded yet."
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:324
+#: admin/class-spam-logs-list-table.php:327
 msgid "You do not have permission to delete these entries."
 msgstr ""
 
-#: admin/class-spam-logs-list-table.php:329
+#: admin/class-spam-logs-list-table.php:332
 msgid "Nonce verification failed."
 msgstr ""
 
@@ -173,12 +181,12 @@ msgstr ""
 
 #: includes/core/class-admin.php:197
 #: includes/core/class-admin.php:198
-#: includes/core/class-admin.php:617
+#: includes/core/class-admin.php:612
 msgid "Spam Logs"
 msgstr ""
 
 #: includes/core/class-admin.php:224
-#: includes/core/class-admin.php:459
+#: includes/core/class-admin.php:454
 msgid "General"
 msgstr ""
 
@@ -242,245 +250,292 @@ msgstr ""
 msgid "Enable or disable individual spam checks."
 msgstr ""
 
-#: includes/core/class-admin.php:281
-#: includes/core/class-admin.php:371
+#: includes/core/class-admin.php:266
+msgid "A check set to \"Log only\" is on trial: it records the submissions it would have blocked, in the Spam Logs, but blocks nothing, while the other checks keep working as usual. Switch it to blocking once its record shows it catches spam and not people."
+msgstr ""
+
+#: includes/core/class-admin.php:276
+#: includes/core/class-admin.php:366
 msgid "Minimum seconds before submit"
 msgstr ""
 
-#: includes/core/class-admin.php:281
-#: includes/core/class-admin.php:288
+#: includes/core/class-admin.php:276
+#: includes/core/class-admin.php:283
 msgid "seconds"
 msgstr ""
 
-#: includes/core/class-admin.php:282
-#: includes/core/class-admin.php:372
+#: includes/core/class-admin.php:277
+#: includes/core/class-admin.php:367
 msgid "Maximum links per submission"
 msgstr ""
 
-#: includes/core/class-admin.php:283
-#: includes/core/class-admin.php:373
+#: includes/core/class-admin.php:278
+#: includes/core/class-admin.php:368
 msgid "Duplicate detection window"
 msgstr ""
 
-#: includes/core/class-admin.php:283
+#: includes/core/class-admin.php:278
 msgid "seconds — how long an accepted submission is remembered"
 msgstr ""
 
-#: includes/core/class-admin.php:287
-#: includes/core/class-admin.php:374
+#: includes/core/class-admin.php:282
+#: includes/core/class-admin.php:369
 msgid "Rate limit: max submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:287
+#: includes/core/class-admin.php:282
 msgid "per sender, per window (0 = no limit)"
 msgstr ""
 
-#: includes/core/class-admin.php:288
-#: includes/core/class-admin.php:375
+#: includes/core/class-admin.php:283
+#: includes/core/class-admin.php:370
 msgid "Rate limit: window length"
 msgstr ""
 
-#: includes/core/class-admin.php:301
-#: includes/core/class-admin.php:376
+#: includes/core/class-admin.php:296
+#: includes/core/class-admin.php:371
 msgid "Behavioral suspicion threshold"
 msgstr ""
 
-#: includes/core/class-admin.php:308
+#: includes/core/class-admin.php:303
 msgid "Score between 0.0 (lenient) and 1.0 (strict). Submissions scoring at or above this threshold are blocked. Default 0.6."
 msgstr ""
 
-#: includes/core/class-admin.php:324
+#: includes/core/class-admin.php:319
 msgid "Blocked keywords"
 msgstr ""
 
-#: includes/core/class-admin.php:331
+#: includes/core/class-admin.php:326
 msgid "One keyword or phrase per line. Case-insensitive."
 msgstr ""
 
-#: includes/core/class-admin.php:338
+#: includes/core/class-admin.php:333
 msgid "Also apply WordPress's Disallowed Comment Keys (Settings → Discussion) to every protected form"
 msgstr ""
 
-#: includes/core/class-admin.php:348
+#: includes/core/class-admin.php:343
 msgid "Per-form thresholds"
 msgstr ""
 
-#: includes/core/class-admin.php:350
+#: includes/core/class-admin.php:345
 msgid "Guard thresholds on the Guards tab apply to every form. Where one form needs different values — a contact form is more suspicious of links than a comment thread, and a long application form needs a longer minimum fill time than a comment box — override them here. Leave a field blank to inherit; each field says what that means for its form."
 msgstr ""
 
-#: includes/core/class-admin.php:351
+#: includes/core/class-admin.php:346
 msgid "Forms added by other plugins appear here once they register themselves. A form that has not is still protected; it uses the global thresholds."
 msgstr ""
 
-#: includes/core/class-admin.php:381
-#: includes/core/class-admin.php:471
+#: includes/core/class-admin.php:376
+#: includes/core/class-admin.php:466
 msgid "Allowlist"
 msgstr ""
 
-#: includes/core/class-admin.php:382
+#: includes/core/class-admin.php:377
 msgid "Submissions from allowlisted IPs or emails bypass all guards."
 msgstr ""
 
-#: includes/core/class-admin.php:393
+#: includes/core/class-admin.php:388
 msgid "Allowed IPs and emails"
 msgstr ""
 
-#: includes/core/class-admin.php:400
+#: includes/core/class-admin.php:395
 msgid "One entry per line. Supports: exact IPs (192.168.1.1), CIDR ranges (10.0.0.0/8), exact emails (user@example.com), or email domains (@trusted.org)."
 msgstr ""
 
-#: includes/core/class-admin.php:417
+#: includes/core/class-admin.php:412
 msgid "Trust proxy headers for IP detection"
 msgstr ""
 
-#: includes/core/class-admin.php:422
+#: includes/core/class-admin.php:417
 msgid "Use the X-Forwarded-For header to determine the visitor IP."
 msgstr ""
 
-#: includes/core/class-admin.php:423
+#: includes/core/class-admin.php:418
 msgid "Enable only if this site is behind a reverse proxy or load balancer (e.g. Cloudflare, Nginx), and only if the server accepts traffic from that proxy alone. The address is read from the entry your proxy added, which a visitor cannot forge — but a visitor who can reach the server directly, around the proxy, can still supply their own. When off, the direct connection IP is used."
 msgstr ""
 
-#: includes/core/class-admin.php:433
+#: includes/core/class-admin.php:428
 msgid "What this server sees"
 msgstr ""
 
-#: includes/core/class-admin.php:441
-#: includes/core/class-admin.php:475
+#: includes/core/class-admin.php:436
+#: includes/core/class-admin.php:470
 msgid "Logging"
 msgstr ""
 
-#: includes/core/class-admin.php:442
+#: includes/core/class-admin.php:437
 msgid "Log blocked submissions to database"
 msgstr ""
 
-#: includes/core/class-admin.php:443
+#: includes/core/class-admin.php:438
 msgid "Delete logs older than"
 msgstr ""
 
-#: includes/core/class-admin.php:443
+#: includes/core/class-admin.php:438
 msgid "days (0 = keep forever)"
 msgstr ""
 
-#: includes/core/class-admin.php:444
+#: includes/core/class-admin.php:439
 msgid "Keep at most"
 msgstr ""
 
-#: includes/core/class-admin.php:444
+#: includes/core/class-admin.php:439
 msgid "entries, deleting the oldest first (0 = no limit)"
 msgstr ""
 
-#: includes/core/class-admin.php:445
+#: includes/core/class-admin.php:440
 msgid "Delete all plugin data (spam logs and settings) when this plugin is deleted"
 msgstr ""
 
-#: includes/core/class-admin.php:463
+#: includes/core/class-admin.php:458
 msgid "Guards"
 msgstr ""
 
-#: includes/core/class-admin.php:467
+#: includes/core/class-admin.php:462
 msgid "Per-form"
 msgstr ""
 
 #. translators: %s: form name, e.g. "Contact Form 7 forms".
-#: includes/core/class-admin.php:506
+#: includes/core/class-admin.php:501
 #, php-format
 msgid "Now enforcing %s: submissions that fail a check are blocked."
 msgstr ""
 
 #. translators: 1: number of blocked submissions, 2: link to logs page
-#: includes/core/class-admin.php:520
+#: includes/core/class-admin.php:515
 #, php-format
 msgid "%1$d submissions blocked. %2$s"
 msgstr ""
 
-#: includes/core/class-admin.php:523
+#: includes/core/class-admin.php:518
 msgid "View spam logs →"
 msgstr ""
 
-#: includes/core/class-admin.php:624
+#: includes/core/class-admin.php:619
 msgid "All spam logs cleared."
 msgstr ""
 
-#: includes/core/class-admin.php:634
+#: includes/core/class-admin.php:629
 msgid "Delete all log entries?"
 msgstr ""
 
-#: includes/core/class-admin.php:635
+#: includes/core/class-admin.php:630
 msgid "Clear all logs"
 msgstr ""
 
 #. translators: %d: number of submissions blocked in the last 7 days.
-#: includes/core/class-admin.php:651
+#: includes/core/class-admin.php:646
 #, php-format
 msgid "Blocked in the last 7 days: %d."
 msgstr ""
 
 #. translators: 1: date and time the complete count begins, 2: number of submissions blocked since then.
-#: includes/core/class-admin.php:657
+#: includes/core/class-admin.php:652
 #, php-format
 msgid "Blocked since %1$s: %2$d."
 msgstr ""
 
 #. translators: 1: guard name, 2: number of blocks by that guard.
-#: includes/core/class-admin.php:666
+#: includes/core/class-admin.php:661
 #, php-format
 msgid "Most active guard: %1$s (%2$d)."
 msgstr ""
 
 #. translators: %d: submissions monitor mode let through in the last 7 days that would otherwise have been blocked.
-#: includes/core/class-admin.php:679
+#: includes/core/class-admin.php:674
 #, php-format
 msgid "Would have blocked in the last 7 days, but let through by monitor mode: %d."
 msgstr ""
 
 #. translators: 1: date and time the complete count begins, 2: submissions monitor mode let through since then that would otherwise have been blocked.
-#: includes/core/class-admin.php:685
+#: includes/core/class-admin.php:680
 #, php-format
 msgid "Would have blocked since %1$s, but let through by monitor mode: %2$d."
 msgstr ""
 
+#. translators: %d: submissions in the last 7 days that only checks set to "Log only" objected to.
+#: includes/core/class-admin.php:693
+#, php-format
+msgid "Objected to in the last 7 days only by checks set to \"Log only\", and let through: %d."
+msgstr ""
+
+#. translators: 1: date and time the complete count begins, 2: submissions since then that only checks set to "Log only" objected to.
+#: includes/core/class-admin.php:699
+#, php-format
+msgid "Objected to since %1$s only by checks set to \"Log only\", and let through: %2$d."
+msgstr ""
+
 #. translators: %s: the most entries the log keeps, e.g. "50,000".
-#: includes/core/class-admin.php:698
+#: includes/core/class-admin.php:712
 #, php-format
 msgid "Older entries were deleted to keep the log within its limit of %s entries, so these counts start later than a week ago."
 msgstr ""
 
-#: includes/core/class-admin.php:702
+#: includes/core/class-admin.php:716
 msgid "Entries are deleted sooner than a week after they are logged, so these counts start later than a week ago."
 msgstr ""
 
 #. translators: 1: form type, e.g. "Jetpack contact forms", 2: date counting began, 3: list of counts, e.g. "2 responses it blocked you marked not spam".
-#: includes/core/class-admin.php:719
+#: includes/core/class-admin.php:733
 #, php-format
 msgid "%1$s, your decisions since %2$s: %3$s."
 msgstr ""
 
+#: includes/core/class-admin.php:811
+msgid "Log only"
+msgstr ""
+
+#: includes/core/class-admin.php:839
+msgid "Logging is off, so nothing it catches is recorded. Turn logging on in the Logging tab to see its record."
+msgstr ""
+
+#: includes/core/class-admin.php:841
+msgid "Nothing logged yet: no submission still in the log was objected to by this check alone."
+msgstr ""
+
+#. translators: %d: number of log entries.
 #: includes/core/class-admin.php:845
+#, php-format
+msgid "Logged %d submission that blocking with this check would have stopped."
+msgid_plural "Logged %d submissions that blocking with this check would have stopped."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/core/class-admin.php:847
+#: includes/core/class-monitor-review.php:231
+msgid "View them"
+msgstr ""
+
+#. translators: 1: responses marked as spam, 2: responses marked as not spam.
+#: includes/core/class-admin.php:858
+#, php-format
+msgid "Of the Jetpack responses it flagged, you marked %1$d as spam and %2$d as not spam."
+msgstr ""
+
+#: includes/core/class-admin.php:955
 msgid "Mode"
 msgstr ""
 
-#: includes/core/class-admin.php:848
+#: includes/core/class-admin.php:958
 msgid "Use the site-wide setting"
 msgstr ""
 
-#: includes/core/class-admin.php:849
+#: includes/core/class-admin.php:959
 msgid "Enforce — block submissions"
 msgstr ""
 
-#: includes/core/class-admin.php:850
+#: includes/core/class-admin.php:960
 msgid "Monitor — log only, block nothing"
 msgstr ""
 
 #. translators: %s: the value this form inherits when the field is blank.
-#: includes/core/class-admin.php:911
+#: includes/core/class-admin.php:1021
 #, php-format
 msgid "blank = use the default for this form (%s)"
 msgstr ""
 
 #. translators: %s: the global value this form inherits when the field is blank.
-#: includes/core/class-admin.php:916
+#: includes/core/class-admin.php:1026
 #, php-format
 msgid "blank = use the global value (%s)"
 msgstr ""
@@ -494,7 +549,7 @@ msgid "Jetpack contact forms"
 msgstr ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:223
+#: includes/core/class-decisions.php:235
 #, php-format
 msgid "%s response it blocked you marked not spam"
 msgid_plural "%s responses it blocked you marked not spam"
@@ -502,7 +557,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:228
+#: includes/core/class-decisions.php:240
 #, php-format
 msgid "%s response it let through you marked spam"
 msgid_plural "%s responses it let through you marked spam"
@@ -510,7 +565,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:233
+#: includes/core/class-decisions.php:245
 #, php-format
 msgid "%s response it would have blocked you marked spam"
 msgid_plural "%s responses it would have blocked you marked spam"
@@ -518,7 +573,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:238
+#: includes/core/class-decisions.php:250
 #, php-format
 msgid "%s response it would have blocked you marked not spam"
 msgid_plural "%s responses it would have blocked you marked not spam"
@@ -526,7 +581,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:243
+#: includes/core/class-decisions.php:255
 #, php-format
 msgid "%s response from an allowlisted sender you marked spam"
 msgid_plural "%s responses from allowlisted senders you marked spam"
@@ -534,7 +589,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:248
+#: includes/core/class-decisions.php:260
 #, php-format
 msgid "%s response it blocked you marked spam"
 msgid_plural "%s responses it blocked you marked spam"
@@ -542,7 +597,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:253
+#: includes/core/class-decisions.php:265
 #, php-format
 msgid "%s response it let through you marked not spam"
 msgid_plural "%s responses it let through you marked not spam"
@@ -550,7 +605,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of saved responses.
-#: includes/core/class-decisions.php:258
+#: includes/core/class-decisions.php:270
 #, php-format
 msgid "%s response from an allowlisted sender you marked not spam"
 msgid_plural "%s responses from allowlisted senders you marked not spam"
@@ -558,7 +613,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: guard slug, 2: class name, 3: interface name.
-#: includes/core/class-guard-runner.php:63
+#: includes/core/class-guard-runner.php:72
 #, php-format
 msgid "Guard \"%1$s\" was skipped: %2$s does not implement %3$s."
 msgstr ""
@@ -608,10 +663,6 @@ msgid "Of the %1$s saved response it would have blocked, you marked %2$s as spam
 msgid_plural "Of the %1$s saved responses it would have blocked, you marked %2$s as spam and %3$s as not spam."
 msgstr[0] ""
 msgstr[1] ""
-
-#: includes/core/class-monitor-review.php:231
-msgid "View them"
-msgstr ""
 
 #: includes/core/class-monitor-review.php:237
 msgid "Enforce this form"
@@ -718,9 +769,25 @@ msgstr ""
 msgid "Submission rejected — too many links (max %d)."
 msgstr ""
 
+#: includes/guards/class-name-url.php:28
+msgid "Submission rejected — the name contains a link."
+msgstr ""
+
 #: includes/guards/class-nonce.php:35
 #: includes/guards/class-nonce.php:41
 msgid "Security check failed — please refresh the page and try again."
+msgstr ""
+
+#: includes/guards/class-own-domain-message.php:37
+msgid "Submission rejected — the message names this site's own web address."
+msgstr ""
+
+#: includes/guards/class-own-domain-sender.php:39
+msgid "Submission rejected — the sender's address is at this site's own domain."
+msgstr ""
+
+#: includes/guards/class-placeholder-phone.php:49
+msgid "Submission rejected — the phone number is a placeholder."
 msgstr ""
 
 #: includes/guards/class-rate-limit.php:46
@@ -756,70 +823,74 @@ msgid "Recent spam blocks"
 msgstr ""
 
 #: includes/integrations/class-abilities-api.php:121
-msgid "Lists the most recent submissions the spam protection refused, or would have refused under monitor mode, newest first: when, on which form, which checks objected, and the reason given. Contains no IP addresses, user agents or submitted text."
+msgid "Lists the most recent submissions the spam protection refused, or would have refused under monitor mode, or that only checks on trial (\"Log only\") objected to, newest first: when, on which form, which checks objected, and the reason given. Contains no IP addresses, user agents or submitted text."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:232
+#: includes/integrations/class-abilities-api.php:233
 msgid "Length of the period summarized, in days."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:237
+#: includes/integrations/class-abilities-api.php:238
 msgid "Submissions refused in the period."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:242
+#: includes/integrations/class-abilities-api.php:243
 msgid "Submissions monitor mode let through that would otherwise have been refused."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:246
+#: includes/integrations/class-abilities-api.php:248
+msgid "Submissions let through that only checks set to \"Log only\" objected to."
+msgstr ""
+
+#: includes/integrations/class-abilities-api.php:252
 msgid "Slug of the check that refused the most submissions, such as \"honeypot\" or \"time_gate\". Empty when nothing was refused."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:251
+#: includes/integrations/class-abilities-api.php:257
 msgid "How many submissions that check refused."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:255
+#: includes/integrations/class-abilities-api.php:261
 msgid "Empty when the counts cover the whole period. Otherwise when they begin (ISO 8601, UTC): entries logged earlier in the period were deleted by the log's size limit or retention setting."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:277
+#: includes/integrations/class-abilities-api.php:283
 msgid "How many entries to return, newest first."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:282
-msgid "Only entries with this outcome. Omit for both."
+#: includes/integrations/class-abilities-api.php:288
+msgid "Only entries with this outcome. Omit for all."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:302
+#: includes/integrations/class-abilities-api.php:308
 msgid "Log entries, newest first."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:309
-msgid "When the submission was refused, or let through under monitor mode (ISO 8601, UTC)."
+#: includes/integrations/class-abilities-api.php:315
+msgid "When the submission was logged (ISO 8601, UTC)."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:314
-msgid "\"blocked\" if the submission was refused; \"monitored\" if monitor mode let it through."
+#: includes/integrations/class-abilities-api.php:320
+msgid "\"blocked\" if the submission was refused; \"monitored\" if monitor mode let it through; \"log_only\" if only checks set to \"Log only\" objected, so it was let through."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:318
+#: includes/integrations/class-abilities-api.php:324
 msgid "The form it was submitted to, such as \"comment\", \"woo_review\" or \"cf7\"."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:322
+#: includes/integrations/class-abilities-api.php:328
 msgid "Slug of the check whose objection was reported."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:327
+#: includes/integrations/class-abilities-api.php:333
 msgid "Slugs of every check that objected."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:331
+#: includes/integrations/class-abilities-api.php:337
 msgid "The message the check gave. Built-in checks give a fixed message; a check added by another plugin writes its own."
 msgstr ""
 
-#: includes/integrations/class-abilities-api.php:341
+#: includes/integrations/class-abilities-api.php:347
 msgid "How many entries match in all, of which up to \"limit\" are returned."
 msgstr ""
 

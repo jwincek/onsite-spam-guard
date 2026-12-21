@@ -95,6 +95,59 @@ final class ContactForm7IntegrationTest extends TestCase {
 		return new Fake_CF7_Submission( $posted, $form );
 	}
 
+	/** The default template plus a [tel] field. */
+	private function submission_with_phone( string $phone, string $message = 'Hello, when are you open on Sundays?' ): Fake_CF7_Submission {
+		$posted = [
+			'your-name'    => 'Jane Doe',
+			'your-email'   => 'jane@example.com',
+			'your-phone'   => $phone,
+			'your-message' => $message,
+		];
+
+		$form = new Fake_CF7_Form(
+			[
+				new Fake_CF7_Tag( 'your-name', 'text' ),
+				new Fake_CF7_Tag( 'your-email', 'email' ),
+				new Fake_CF7_Tag( 'your-phone', 'tel' ),
+				new Fake_CF7_Tag( 'your-message', 'textarea' ),
+			]
+		);
+
+		return new Fake_CF7_Submission( $posted, $form );
+	}
+
+	// --- phone fields (#75) ---------------------------------------------------
+
+	public function test_a_placeholder_in_a_tel_field_is_logged_while_on_trial(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_log_blocked'] = true;
+		$GLOBALS['simple_spam_shield_test_log_rows']                                 = [];
+		$_POST['simple_spam_shield_form_loaded']                                     = $this->token();
+
+		$this->assertFalse( Contact_Form_7::check( false, $this->submission_with_phone( '(202) 555-0142' ) ) );
+
+		$rows = $GLOBALS['simple_spam_shield_test_log_rows'];
+		$this->assertCount( 1, $rows );
+		$this->assertSame( 'log_only', $rows[0]['outcome'] );
+		$this->assertSame( 'placeholder_phone', $rows[0]['guard'] );
+	}
+
+	public function test_a_placeholder_in_a_tel_field_is_spam_once_the_check_blocks(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_placeholder_phone_log_only'] = false;
+		$_POST['simple_spam_shield_form_loaded'] = $this->token();
+
+		$this->assertTrue( Contact_Form_7::check( false, $this->submission_with_phone( '(202) 555-0142' ) ) );
+		$this->assertFalse( Contact_Form_7::check( false, $this->submission_with_phone( '(412) 908-3376', 'Another question.' ) ) );
+	}
+
+	public function test_a_tel_field_is_read_as_the_phone_not_as_content(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_placeholder_phone_log_only'] = false;
+		$_POST['simple_spam_shield_form_loaded'] = $this->token();
+
+		// A real number in the phone field means a number-like string in the
+		// message is not looked at.
+		$this->assertFalse( Contact_Form_7::check( false, $this->submission_with_phone( '(412) 908-3376', 'Ref 2102102101, thanks' ) ) );
+	}
+
 	// --- the contract Contact Form 7 expects -------------------------------
 
 	public function test_a_clean_submission_is_not_marked_spam(): void {
