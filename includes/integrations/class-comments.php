@@ -1,10 +1,12 @@
 <?php
 /**
- * Comments integration — protects WordPress comments.
+ * Comments integration — protects WordPress comments, and WooCommerce
+ * product reviews, which are comments too.
  *
  * This is a thin integration class (the "consumer" pattern from the
  * reference architecture). It hooks into WP's comment lifecycle and
- * delegates all spam-checking to the Guard_Runner pipeline.
+ * delegates all spam-checking to the Guard_Runner pipeline. A review is
+ * checked in its own context, under its own setting: see context().
  *
  * @package Simple_Spam_Shield
  */
@@ -90,6 +92,12 @@ final class Comments {
 		self::$flagged = false;
 		self::restore_akismet();
 
+		$context = self::context( $commentdata );
+
+		if ( ! self::protects( $context ) ) {
+			return $commentdata;
+		}
+
 		// Skip logged-in users with moderate_comments capability.
 		if ( current_user_can( 'moderate_comments' ) ) {
 			return $commentdata;
@@ -98,7 +106,7 @@ final class Comments {
 		// Build normalized data for the guard pipeline.
 		$data = self::normalize( $commentdata );
 
-		$result = Guard_Runner::run( $data, 'comment' );
+		$result = Guard_Runner::run( $data, $context );
 
 		if ( is_wp_error( $result ) ) {
 			// Hard-block mode: reject outright with an error page.
@@ -121,6 +129,41 @@ final class Comments {
 		}
 
 		return $commentdata;
+	}
+
+	/**
+	 * The context a comment is checked in: woo_review for a review of a
+	 * WooCommerce product, comment for anything else.
+	 *
+	 * Until 1.9.0 reviews were checked as comments, so the Per-form tab's
+	 * product review settings, monitor mode included, never applied (#90).
+	 * Decided from the post's type, not the comment's: WooCommerce sets the
+	 * type to "review" on preprocess_comment at priority 1, after this check.
+	 * A `product` post type without WooCommerce loaded is another plugin's,
+	 * and its comments stay comments.
+	 *
+	 * @param array $commentdata Comment data array.
+	 */
+	public static function context( array $commentdata ): string {
+		$post_id = (int) ( $commentdata['comment_post_ID'] ?? 0 );
+
+		if ( $post_id > 0 && did_action( 'woocommerce_init' ) && WooCommerce::POST_TYPE === get_post_type( $post_id ) ) {
+			return WooCommerce::CONTEXT;
+		}
+
+		return 'comment';
+	}
+
+	/**
+	 * Whether this context's protection is on. Both integrations register
+	 * the check, so it runs whichever setting is on, and asks here.
+	 *
+	 * @param string $context The comment's context.
+	 */
+	private static function protects( string $context ): bool {
+		$option = WooCommerce::CONTEXT === $context ? 'simple_spam_shield_protect_woo_reviews' : 'simple_spam_shield_protect_comments';
+
+		return (bool) get_option( $option, true );
 	}
 
 	/**

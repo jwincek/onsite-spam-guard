@@ -101,6 +101,23 @@ When a form is submitted, the relevant integration class normalizes the data and
 
 Under monitor mode — site-wide, or for one form — a submission that would have been refused is logged with `outcome = 'monitored'` and accepted instead (see [Monitor mode](#monitor-mode)).
 
+### Comments and WooCommerce reviews
+
+A WooCommerce product review is a comment, so both go through one check on
+`preprocess_comment`, registered by whichever of the two integrations is on
+(WordPress runs a callback once, however often it is added). The check decides
+which form it is looking at from the commented post: a comment on a `product`,
+once WooCommerce has loaded, is a review, checked and logged as `woo_review`
+under **WooCommerce product reviews**; anything else is a comment, under
+**WordPress comments**. Each setting covers only its own form, and the Per-form
+tab's review settings, monitor mode included, apply to reviews.
+
+It goes by the post type, not `comment_type`, because WooCommerce sets
+`comment_type` to `review` at priority 1 of the same filter, after this check
+has run at priority 0. Before 1.9.0 every review was checked as a comment,
+under the comment settings, and with comment protection off reviews were not
+checked at all.
+
 ### Jetpack forms
 
 Jetpack runs its own submission pipeline. Current Jetpack submits the form by

@@ -37,6 +37,17 @@ The user-facing changelog shipped to WordPress.org lives in the
   Akismet check returns a `WP_Error` to discard a submission; had it run
   first, the next filter would have fatally rejected it. The status is now
   `mixed` and passed through.
+- WooCommerce product reviews were checked as ordinary comments (#90). They
+  were logged as comments, so the Per-form tab's review settings, monitor mode
+  for reviews included, never applied to them; and with **WordPress comments**
+  off and **WooCommerce product reviews** on, reviews were not checked at all.
+  The review-only check hung on `woocommerce_new_comment`, which WooCommerce
+  never fires for a review submitted through the comment form. Reviews now go
+  through the comment check, which tells them apart by the commented post's
+  type (`product`, once WooCommerce has loaded), checks and logs them as
+  `woo_review` under the review setting, and leaves the comment setting to
+  comments. A blog post's comments with review protection on and comment
+  protection off are, as the setting says, not checked.
 
 ### Internal
 - The unit-test stubs record each filter's priority and add `has_filter()` and
@@ -45,6 +56,12 @@ The user-facing changelog shipped to WordPress.org lives in the
   counts its comment checks: none for a comment this plugin refuses, one for a
   genuine comment straight after it, one with the opt-out filter, and one for
   a comment monitor mode lets through.
+- The unit-test stubs add `did_action()` (counting each `do_action()`) and
+  `get_post_type()`.
+- A smoke stage stands in WooCommerce's `woocommerce_init` and `product` post
+  type and checks reviews through `wp_new_comment()`: logged as `woo_review`,
+  monitored on their own, unchecked with review protection off, and checked
+  with only review protection on.
 
 ## [1.8.0] - 2026-12-21
 

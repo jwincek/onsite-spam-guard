@@ -2,10 +2,10 @@
 /**
  * WooCommerce integration — protects product reviews.
  *
- * WooCommerce reviews are WordPress comments on product post types.
- * This integration adds an extra layer that specifically targets
- * product review submissions, complementing the general Comments
- * integration for cases where WooCommerce is active.
+ * WooCommerce reviews are WordPress comments on the `product` post type, so
+ * the Comments integration checks them on preprocess_comment, as woo_review,
+ * under the WooCommerce product reviews setting. This integration makes sure
+ * that check runs, and the fields render, when only reviews are protected.
  *
  * @package Simple_Spam_Shield
  */
@@ -14,9 +14,17 @@ declare( strict_types=1 );
 
 namespace Simple_Spam_Shield\Integrations;
 
-use Simple_Spam_Shield\Core\Guard_Runner;
-
 final class WooCommerce {
+
+	/**
+	 * The context reviews are checked, logged and configured in.
+	 */
+	public const CONTEXT = 'woo_review';
+
+	/**
+	 * The post type a review is left on.
+	 */
+	public const POST_TYPE = 'product';
 
 	/**
 	 * Register hooks — only if WooCommerce is active.
@@ -31,72 +39,24 @@ final class WooCommerce {
 	}
 
 	/**
-	 * Register the actual review protection hooks.
+	 * Register the review protection hooks.
+	 *
+	 * Until 1.9.0 a separate check hung on `woocommerce_new_comment`, which
+	 * WooCommerce never fires: with comment protection off, reviews got the
+	 * fields and no check, and with it on they were checked as comments. The
+	 * Comments integration's own callbacks are registered here too, so they
+	 * run with comment protection off. WordPress keeps one copy of a
+	 * callback registered twice on a hook at one priority, so with both
+	 * settings on each runs once.
 	 */
 	public static function register_hooks(): void {
-		// Hook into WooCommerce's review validation.
-		add_action( 'woocommerce_new_comment', [ __CLASS__, 'check_review' ], 1 );
+		add_filter( 'preprocess_comment', [ Comments::class, 'check_comment' ], 0 );
+		add_filter( 'pre_comment_approved', [ Comments::class, 'maybe_mark_spam' ], 99, 2 );
 
 		// Render the honeypot and token into the review form. WooCommerce
 		// builds it with comment_form(), in the classic template and the
 		// Product Review Form block alike, so the comment form's own action
-		// reaches both. The callback is the Comments integration's: WordPress
-		// keeps one copy when both integrations register it.
+		// reaches both.
 		add_action( 'comment_form', [ Comments::class, 'render_fields' ] );
-	}
-
-	/**
-	 * Check a new WooCommerce review via the guard pipeline.
-	 *
-	 * @param int $comment_id The new comment ID.
-	 */
-	public static function check_review( int $comment_id ): void {
-		// The preprocess_comment filter in the Comments integration
-		// already covers this path. But if that integration is disabled,
-		// this hook provides standalone WooCommerce protection.
-		if ( (bool) get_option( 'simple_spam_shield_protect_comments', true ) ) {
-			// Already handled by the Comments integration.
-			return;
-		}
-
-		$comment = get_comment( $comment_id );
-		if ( ! $comment ) {
-			return;
-		}
-
-		// Skip moderators.
-		if ( current_user_can( 'moderate_comments' ) ) {
-			return;
-		}
-
-		$data = [
-			'content'                            => $comment->comment_content,
-			'author'                             => $comment->comment_author,
-			'email'                              => $comment->comment_author_email,
-			// JS-injected fields from a public form submission; there is no
-			// plugin nonce to verify at this stage (that is the optional Nonce
-			// guard's job downstream). Values are sanitized on read.
-			// phpcs:disable WordPress.Security.NonceVerification.Missing
-			'simple_spam_shield_website_url'     => \Simple_Spam_Shield\Guards\Honeypot::value_from_request( $_POST ),
-			'simple_spam_shield_form_loaded'     => sanitize_text_field( wp_unslash( $_POST['simple_spam_shield_form_loaded'] ?? '' ) ),
-			'simple_spam_shield_behavioral_data' => sanitize_textarea_field( wp_unslash( $_POST['simple_spam_shield_behavioral_data'] ?? '' ) ),
-			// phpcs:enable WordPress.Security.NonceVerification.Missing
-		];
-
-		$result = Guard_Runner::run( $data, 'woo_review' );
-
-		if ( is_wp_error( $result ) ) {
-			// Default: move the review to the spam queue so a false positive
-			// can be recovered. Hard-block mode trashes it instead.
-			if ( (bool) get_option( 'simple_spam_shield_hard_block', false ) ) {
-				wp_trash_comment( $comment_id );
-			} else {
-				wp_spam_comment( $comment_id );
-			}
-
-			if ( function_exists( 'wc_add_notice' ) ) {
-				wc_add_notice( $result->get_error_message(), 'error' );
-			}
-		}
 	}
 }

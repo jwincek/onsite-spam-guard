@@ -401,9 +401,22 @@ if ( ! function_exists( 'add_action' ) ) {
 }
 if ( ! function_exists( 'do_action' ) ) {
 	function do_action( $hook, ...$args ) {
+		$GLOBALS['simple_spam_shield_test_did_actions'][ $hook ] = ( $GLOBALS['simple_spam_shield_test_did_actions'][ $hook ] ?? 0 ) + 1;
 		foreach ( $GLOBALS['simple_spam_shield_test_actions'][ $hook ] ?? [] as $callback ) {
 			$callback( ...$args );
 		}
+	}
+}
+if ( ! function_exists( 'did_action' ) ) {
+	// How many times do_action() ran the hook, or what a test put in did_actions.
+	function did_action( $hook ) {
+		return $GLOBALS['simple_spam_shield_test_did_actions'][ $hook ] ?? 0;
+	}
+}
+if ( ! function_exists( 'get_post_type' ) ) {
+	// A post's type from post_types, keyed by post ID; false for any other.
+	function get_post_type( $post = null ) {
+		return $GLOBALS['simple_spam_shield_test_post_types'][ (int) $post ] ?? false;
 	}
 }
 if ( ! function_exists( '_doing_it_wrong' ) ) {

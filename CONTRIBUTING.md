@@ -83,7 +83,8 @@ upgrade from the previous release (files replaced, no reactivation, no
 `admin_init` — as an automatic update runs), uninstall, fresh activation, the
 admin screens, the guard pipeline, the abilities, every integration with its
 host plugin absent, decisions on Jetpack responses (with Jetpack's post type
-and spam status stood in), the log's size limit, comments alongside the real
+and spam status stood in), WooCommerce reviews (with WooCommerce's
+`woocommerce_init` and `product` post type stood in), the log's size limit, comments alongside the real
 Akismet (installed from WordPress.org, with its requests answered locally), and
 a debug log free of errors from the plugin. **It
 uninstalls the plugin, so use a WordPress you can throw away**, with `WP_DEBUG`
