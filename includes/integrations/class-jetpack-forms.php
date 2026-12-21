@@ -66,10 +66,14 @@ final class Jetpack_Forms {
 		add_filter( 'jetpack_contact_form_html', [ __CLASS__, 'add_fields' ] );
 
 		// Jetpack's contact form spam filter — returns true to mark as spam.
-		add_filter( 'jetpack_contact_form_is_spam', [ __CLASS__, 'check_form' ], 10, 2 );
+		// Priority 5, ahead of Jetpack's own checks at 10, its blocklist and
+		// Akismet. Akismet's returns early for a submission already marked
+		// spam, so one refused here costs no Akismet check. At 10 the order
+		// depended on which plugin registered first.
+		add_filter( 'jetpack_contact_form_is_spam', [ __CLASS__, 'check_form' ], 5, 2 );
 
 		// Fallback: hook into the grunion (Jetpack forms module) processing.
-		add_filter( 'grunion_contact_form_is_spam', [ __CLASS__, 'check_form' ], 10, 2 );
+		add_filter( 'grunion_contact_form_is_spam', [ __CLASS__, 'check_form' ], 5, 2 );
 
 		// Jetpack saves the response after the spam filter has run; store the
 		// verdict on it then.
@@ -107,11 +111,16 @@ final class Jetpack_Forms {
 	/**
 	 * Run the guard pipeline on a Jetpack form submission.
 	 *
-	 * @param bool  $is_spam  Current spam status.
+	 * The status is mixed, not bool: Jetpack's Akismet check returns a
+	 * WP_Error when Akismet says to discard a submission, and a bool
+	 * parameter would fatally reject it if any filter ran ahead of this one
+	 * and returned one.
+	 *
+	 * @param mixed $is_spam   Current spam status: a bool, or a WP_Error.
 	 * @param array $form_data Form field values (varies by form config).
-	 * @return bool True if spam, original value if not.
+	 * @return mixed True if spam, otherwise the status it was given.
 	 */
-	public static function check_form( bool $is_spam, array $form_data = [] ): bool {
+	public static function check_form( mixed $is_spam, array $form_data = [] ): mixed {
 		self::$pending = null;
 
 		// If already flagged as spam by another filter, don't override. The

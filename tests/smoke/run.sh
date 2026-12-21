@@ -140,9 +140,16 @@ stage "9. Log size cap"
 # Renders the Spam Logs and settings pages, so wp-admin like stage 4.
 checks log-cap --exec="define( 'WP_ADMIN', true );"
 
-stage "10. Uninstall"
+stage "10. Alongside Akismet"
+# The real Akismet, from WordPress.org; checks.php answers its requests, so
+# none leaves the machine. Removed again before the uninstall stage.
+wpcli plugin install akismet --activate --quiet
+checks akismet
+wpcli plugin uninstall akismet --deactivate --quiet
+
+stage "11. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "11. PHP errors"
+stage "12. PHP errors"
 scan_log

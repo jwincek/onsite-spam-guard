@@ -112,6 +112,20 @@ final class JetpackFormsTest extends TestCase {
 		$this->assertTrue( Jetpack_Forms::check_form( false, $data ) );
 	}
 
+	public function test_jetpack_forms_are_checked_ahead_of_jetpacks_own_checks(): void {
+		$GLOBALS['simple_spam_shield_test_filters'] = [];
+		Jetpack_Forms::init();
+		// Jetpack's blocklist and Akismet checks are at 10 (#89).
+		$this->assertSame( 5, has_filter( 'jetpack_contact_form_is_spam', [ Jetpack_Forms::class, 'check_form' ] ) );
+		$this->assertSame( 5, has_filter( 'grunion_contact_form_is_spam', [ Jetpack_Forms::class, 'check_form' ] ) );
+	}
+
+	public function test_a_discard_from_akismet_is_passed_through(): void {
+		// Jetpack's Akismet check returns a WP_Error to discard a submission.
+		$discard = new WP_Error( 'feedback-discarded', 'Feedback discarded.' );
+		$this->assertSame( $discard, Jetpack_Forms::check_form( $discard, $this->akismet_values() ) );
+	}
+
 	public function test_already_flagged_submission_is_passed_through(): void {
 		$this->assertTrue( Jetpack_Forms::check_form( true, $this->akismet_values() ) );
 	}

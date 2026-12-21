@@ -57,7 +57,12 @@ final class Contact_Form_7 {
 		// its widget into the form.
 		add_filter( 'wpcf7_form_elements', [ __CLASS__, 'append_fields' ] );
 
-		add_filter( 'wpcf7_spam', [ __CLASS__, 'check' ], 10, 2 );
+		// Priority 5, ahead of Contact Form 7's own checks: Stripe (6),
+		// reCAPTCHA and Turnstile (9), Akismet and the disallowed list (10).
+		// Each returns early for a submission already marked spam, so one
+		// refused here costs no Akismet check and no verification call. At
+		// 10 it ran last, after every one of them.
+		add_filter( 'wpcf7_spam', [ __CLASS__, 'check' ], 5, 2 );
 
 		add_filter( 'simple_spam_shield_form_selectors', [ __CLASS__, 'add_selector' ] );
 	}

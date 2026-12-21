@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T22:08:08+00:00\n"
+"POT-Creation-Date: 2026-12-21T22:33:29+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -237,7 +237,7 @@ msgid "Jetpack contact form blocks"
 msgstr ""
 
 #: includes/core/class-admin.php:258
-#: includes/integrations/class-contact-form-7.php:73
+#: includes/integrations/class-contact-form-7.php:78
 msgid "Contact Form 7 forms"
 msgstr ""
 
@@ -931,7 +931,7 @@ msgstr ""
 msgid "How many entries match in all, of which up to \"limit\" are returned."
 msgstr ""
 
-#: includes/integrations/class-comments.php:85
+#: includes/integrations/class-comments.php:108
 msgid "Comment Blocked"
 msgstr ""
 

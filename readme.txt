@@ -157,6 +157,10 @@ To try a single check instead, tick **Log only** beside it on the **Guards** tab
 
 While monitor mode is on for the whole site, a notice on every admin screen reminds you that nothing is being blocked.
 
+= Does it work with Akismet? =
+
+Yes, and it saves Akismet checks. Onsite Spam Guard checks comments, WooCommerce reviews, Contact Form 7 and Jetpack forms before Akismet does, so a submission it refuses never reaches Akismet: it uses up no Akismet check, and nothing about it is sent. Anything it lets through, including what it only monitors or logs, still goes to Akismet as before. A developer can have Akismet check every comment anyway with the `simple_spam_shield_skip_akismet` filter.
+
 = Does it work with caching plugins? =
 
 Yes. The timing and authenticity checks use a token whose signature does not expire (unlike a WordPress nonce, which would go stale on a cached page and block legitimate visitors), so full-page caching does not produce false positives.
