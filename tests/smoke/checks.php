@@ -432,6 +432,8 @@ switch ( $mode ) {
 		Admin::render_logs_page();
 		$logs = (string) ob_get_clean();
 		$check( str_contains( $logs, 'Blocked since ' ) && str_contains( $logs, 'its limit of 5 entries' ), 'and the Spam Logs screen says so' );
+		// These entries carry no address, as "Keep no address" (#77) leaves them.
+		$check( 1 === preg_match( '/column-ip_address[^>]*>\s*—\s*</u', $logs ), 'an entry without an address shows a dash, not a blank cell' );
 
 		$open_page( 'onsite-spam-guard' );
 		ob_start();
