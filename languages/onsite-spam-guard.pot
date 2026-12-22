@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-22T03:59:48+00:00\n"
+"POT-Creation-Date: 2026-12-22T04:34:26+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -242,17 +242,17 @@ msgid "Jetpack contact form blocks"
 msgstr ""
 
 #: includes/core/class-admin.php:261
-#: includes/integrations/class-contact-form-7.php:83
+#: includes/integrations/class-contact-form-7.php:84
 msgid "Contact Form 7 forms"
 msgstr ""
 
 #: includes/core/class-admin.php:265
-#: includes/integrations/class-wpforms.php:200
+#: includes/integrations/class-wpforms.php:212
 msgid "WPForms forms"
 msgstr ""
 
 #: includes/core/class-admin.php:269
-#: includes/integrations/class-fluent-forms.php:203
+#: includes/integrations/class-fluent-forms.php:212
 msgid "Fluent Forms forms"
 msgstr ""
 

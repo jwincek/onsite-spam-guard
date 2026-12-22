@@ -293,8 +293,11 @@ Field types decide what each value is, never labels:
 | `phone` | every `phone`, one per line — read by the placeholder-phone guard, not screened as content |
 
 `url` fields are left out, as in Contact Form 7: a form asking for a website
-receives a URL from every genuine submission. Choice fields (dropdowns,
-checkboxes, radio buttons) are left out because the sender didn't write them.
+receives a URL from every genuine submission. So is a single-line `text` field
+holding nothing but a web address, which is a website field built from a text
+field (`Link_Limit::is_bare_url()`, the test Contact Form 7 uses too). Choice
+fields (dropdowns, checkboxes, radio buttons) are left out because the sender
+didn't write them.
 
 WPForms' stylesheet resets everything inside its forms with
 `div.wpforms-container-full *`, which is more specific than the honeypot's
@@ -346,7 +349,9 @@ author's to choose:
 
 Website (`input_url`), password, choice, number, date, address and hidden
 fields are left out: the sender didn't write them as a message, and a website
-field holds a URL by design. A password never reaches the guards or the log.
+field holds a URL by design. So is a single-line `input_text` field holding
+nothing but a web address (`Link_Limit::is_bare_url()`). A password never
+reaches the guards or the log.
 
 Fluent Forms requires WordPress 6.5, so the smoke test's Fluent Forms stage
 runs on the 7.1 and 7.2 jobs and is skipped on 6.2.

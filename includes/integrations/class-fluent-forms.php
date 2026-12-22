@@ -40,6 +40,7 @@ namespace Simple_Spam_Shield\Integrations;
 use Simple_Spam_Shield\Core\Assets;
 use Simple_Spam_Shield\Core\Guard_Runner;
 use Simple_Spam_Shield\Guards\Honeypot;
+use Simple_Spam_Shield\Guards\Link_Limit;
 
 final class Fluent_Forms {
 
@@ -175,8 +176,16 @@ final class Fluent_Forms {
 					// password fields are left out: the sender didn't write
 					// them as a message, and a website field holds a URL by
 					// design.
-					if ( in_array( $type, self::CONTENT_TYPES, true ) ) {
-						$content[] = self::join( $value, "\n" );
+					if ( ! in_array( $type, self::CONTENT_TYPES, true ) ) {
+						break;
+					}
+
+					$text = self::join( $value, "\n" );
+
+					// So does a single-line field holding only a web address:
+					// a website field built from a text field.
+					if ( 'input_text' !== $type || ! Link_Limit::is_bare_url( $text ) ) {
+						$content[] = $text;
 					}
 			}
 		}

@@ -27,7 +27,7 @@
  * `phone`, `url`, and `text`, `textarea` and `richtext` as content.
  *
  * @package Simple_Spam_Shield
- * @since   1.10.0
+ * @since   1.9.0
  */
 
 declare( strict_types=1 );
@@ -37,6 +37,7 @@ namespace Simple_Spam_Shield\Integrations;
 use Simple_Spam_Shield\Core\Assets;
 use Simple_Spam_Shield\Core\Guard_Runner;
 use Simple_Spam_Shield\Guards\Honeypot;
+use Simple_Spam_Shield\Guards\Link_Limit;
 
 final class WPForms {
 
@@ -95,16 +96,18 @@ final class WPForms {
 			return;
 		}
 
-		$result = Guard_Runner::run( self::submission_data( $entry, $form_data ), self::CONTEXT, true );
+		// Found first: without WPForms' processor a refusal can't be enforced,
+		// and the log would record a block for a submission WPForms then saves.
+		$process = self::processor();
+		$form_id = (int) ( $form_data['id'] ?? $entry['id'] ?? 0 );
 
-		if ( ! is_wp_error( $result ) ) {
+		if ( null === $process || $form_id <= 0 ) {
 			return;
 		}
 
-		$process = function_exists( 'wpforms' ) ? wpforms()->obj( 'process' ) : null;
-		$form_id = (int) ( $form_data['id'] ?? $entry['id'] ?? 0 );
+		$result = Guard_Runner::run( self::submission_data( $entry, $form_data ), self::CONTEXT, true );
 
-		if ( null === $process || $form_id <= 0 || ! property_exists( $process, 'errors' ) ) {
+		if ( ! is_wp_error( $result ) ) {
 			return;
 		}
 
@@ -155,7 +158,7 @@ final class WPForms {
 				case 'email':
 					// With confirmation on, the address comes as primary and
 					// secondary.
-					$email = '' !== $email ? $email : trim( (string) ( is_array( $value ) ? ( $value['primary'] ?? '' ) : $value ) );
+					$email = '' !== $email ? $email : self::join( is_array( $value ) ? ( $value['primary'] ?? '' ) : $value, ' ' );
 					break;
 
 				case 'phone':
@@ -170,8 +173,17 @@ final class WPForms {
 					break;
 
 				default:
-					if ( in_array( $type, self::CONTENT_TYPES, true ) ) {
-						$content[] = self::join( $value, "\n" );
+					if ( ! in_array( $type, self::CONTENT_TYPES, true ) ) {
+						break;
+					}
+
+					$text = self::join( $value, "\n" );
+
+					// A single-line field holding only a web address is a
+					// website field built from a text field, as with a `url`
+					// field above.
+					if ( 'text' !== $type || ! Link_Limit::is_bare_url( $text ) ) {
+						$content[] = $text;
 					}
 			}
 		}
@@ -228,6 +240,24 @@ final class WPForms {
 		}
 
 		return is_scalar( $value ) ? trim( (string) $value ) : '';
+	}
+
+	/**
+	 * WPForms' form processor, whose form-level error stops a submission. Null
+	 * when this copy of WPForms doesn't offer one in the shape used here.
+	 *
+	 * @return object|null
+	 */
+	private static function processor(): ?object {
+		$wpforms = function_exists( 'wpforms' ) ? wpforms() : null;
+
+		if ( ! is_object( $wpforms ) || ! method_exists( $wpforms, 'obj' ) ) {
+			return null;
+		}
+
+		$process = $wpforms->obj( 'process' );
+
+		return is_object( $process ) && property_exists( $process, 'errors' ) ? $process : null;
 	}
 
 	/**

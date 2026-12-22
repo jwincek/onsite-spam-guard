@@ -269,6 +269,16 @@ final class FluentFormsIntegrationTest extends TestCase {
 		$this->assertNotEmpty( $this->refusal( [ 'message' => 'See https://spam.example' ] ), 'a link in the message still counts' );
 	}
 
+	public function test_a_text_field_holding_only_a_web_address_does_not_count_against_the_link_limit(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_link_limit_enabled'] = true;
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_link_limit_max']     = 0;
+
+		// A "Website" field built from a single-line text field.
+		$this->assertNull( $this->refusal( [ 'subject' => 'https://jane.example/shop' ] ) );
+		$this->assertNotEmpty( $this->refusal( [ 'subject' => 'Visit https://spam.example now' ] ), 'an address among words still counts' );
+		$this->assertNotEmpty( $this->refusal( [ 'message' => 'https://spam.example' ] ), 'a paragraph field holding only an address still counts' );
+	}
+
 	public function test_a_placeholder_in_a_phone_field_is_refused_once_the_check_blocks(): void {
 		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_placeholder_phone_log_only'] = false;
 

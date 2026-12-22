@@ -24,6 +24,7 @@ namespace Simple_Spam_Shield\Integrations;
 use Simple_Spam_Shield\Core\Assets;
 use Simple_Spam_Shield\Core\Guard_Runner;
 use Simple_Spam_Shield\Guards\Honeypot;
+use Simple_Spam_Shield\Guards\Link_Limit;
 
 final class Contact_Form_7 {
 
@@ -199,7 +200,7 @@ final class Contact_Form_7 {
 		// declared — counting it would push a genuine enquiry over the link
 		// limit for filling the form in correctly. Link-stuffing puts URLs
 		// among prose, which still counts.
-		$content = array_merge( $textareas, array_filter( $texts, [ __CLASS__, 'is_not_bare_url' ] ) );
+		$content = array_merge( $textareas, array_filter( $texts, static fn( string $text ): bool => ! Link_Limit::is_bare_url( $text ) ) );
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Anti-spam check on a public submission; Contact Form 7 verifies its own nonce. Values are sanitized on read.
 		return [
@@ -216,14 +217,6 @@ final class Contact_Form_7 {
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 	}
 
-	/**
-	 * Whether a value is something other than a single bare URL.
-	 *
-	 * @param string $value A posted field value.
-	 */
-	private static function is_not_bare_url( string $value ): bool {
-		return ! preg_match( '#^https?://[^\s<>"\']+$#i', trim( $value ) );
-	}
 
 	/**
 	 * Posted values for every field of the given tag types, in form order.

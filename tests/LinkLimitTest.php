@@ -79,4 +79,19 @@ final class LinkLimitTest extends TestCase {
 			$guard->check( [ 'content' => 'See https://a.example, or https://a.example.' ], 'comment' )
 		);
 	}
+
+	/** A value that is one address and nothing else (#97, #98 review). */
+	public function test_a_lone_web_address_is_a_bare_url(): void {
+		$this->assertTrue( Link_Limit::is_bare_url( 'https://example.com' ) );
+		$this->assertTrue( Link_Limit::is_bare_url( '  http://example.com/shop?item=1  ' ), 'surrounding space is ignored' );
+		$this->assertTrue( Link_Limit::is_bare_url( 'HTTPS://EXAMPLE.COM' ) );
+	}
+
+	/** Anything around the address makes it prose, which still counts. */
+	public function test_an_address_among_words_or_no_scheme_is_not_a_bare_url(): void {
+		$this->assertFalse( Link_Limit::is_bare_url( 'See https://example.com' ) );
+		$this->assertFalse( Link_Limit::is_bare_url( 'https://a.example https://b.example' ) );
+		$this->assertFalse( Link_Limit::is_bare_url( 'example.com' ), 'the link limit counts only http(s) addresses' );
+		$this->assertFalse( Link_Limit::is_bare_url( '' ) );
+	}
 }

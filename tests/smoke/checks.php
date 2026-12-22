@@ -824,13 +824,6 @@ switch ( $mode ) {
 		break;
 
 	/*
-	 * The real WPForms Lite, a fresh copy from WordPress.org each run (#38), so
-	 * a change to its hooks or markup fails here rather than on a site. The
-	 * submissions go through WPForms' own processor: the rendered form must
-	 * carry the fields, a refusal must arrive as WPForms' form error and stop
-	 * it, and what the guards record must wait until WPForms accepts it.
-	 */
-	/*
 	 * Another plugin, activated or deactivated with every request it makes
 	 * answered here, so none leaves the machine. Takes the plugin's file.
 	 */
@@ -848,6 +841,13 @@ switch ( $mode ) {
 		}
 		break;
 
+	/*
+	 * The real WPForms Lite, a fresh copy from WordPress.org each run (#38), so
+	 * a change to its hooks or markup fails here rather than on a site. The
+	 * submissions go through WPForms' own processor: the rendered form must
+	 * carry the fields, a refusal must arrive as WPForms' form error and stop
+	 * it, and what the guards record must wait until WPForms accepts it.
+	 */
 	case 'wpforms':
 		global $wpdb;
 		$answer_requests();

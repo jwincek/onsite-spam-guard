@@ -123,7 +123,7 @@ Yes. Every WPForms form is protected the moment the plugin is active, with WPFor
 
 WPForms Lite already has a hidden honeypot field and a minimum time to submit. What its free version doesn't have is any check on what a message says or who sends it: its keyword filter is a paid feature, and its other options are outside services such as a CAPTCHA or Akismet. This plugin adds your own keyword and link rules, the checks for a link in a name, placeholder phone numbers and your own address, duplicate detection and an optional rate limit, all on your own server, plus a log of what was blocked and why, which WPForms Lite doesn't keep.
 
-A blocked submission shows an error above the form and isn't saved. It is checked before WPForms' CAPTCHA and Akismet checks, so a submission it refuses uses up neither. The message and text fields are screened, a website field is not counted as a link, and the name, email and phone fields are read as the sender's.
+A blocked submission shows an error above the form and isn't saved. It is checked before WPForms' CAPTCHA and Akismet checks, so a submission it refuses uses up neither. The message and text fields are screened, a website field — or a text field holding nothing but a web address — is not counted as a link, and the name, email and phone fields are read as the sender's.
 
 = Does this work with Fluent Forms? =
 
@@ -131,7 +131,7 @@ Yes. Every Fluent Forms form is protected the moment the plugin is active, and a
 
 Fluent Forms limits how often one visitor can submit, and offers a honeypot and a token check that are both off until you turn them on. Its other options are outside services such as a CAPTCHA, Akismet or CleanTalk. This plugin adds a hidden honeypot field and a submit-speed check that are on from the start, your own keyword and link rules, the checks for a link in a name, placeholder phone numbers and your own address, and duplicate detection, all on your own server, plus a log of what was blocked and why.
 
-A blocked submission shows an error below the submit button and isn't saved. It is checked before Fluent Forms' CAPTCHA, Akismet and CleanTalk checks, so a submission it refuses uses up none of them. The message and text fields are screened, website and password fields are left out, and the name, email and phone fields are read as the sender's. Fluent Forms itself requires WordPress 6.5 or later.
+A blocked submission shows an error below the submit button and isn't saved. It is checked before Fluent Forms' CAPTCHA, Akismet and CleanTalk checks, so a submission it refuses uses up none of them. The message and text fields are screened, website and password fields are left out, a text field holding nothing but a web address is not counted as a link, and the name, email and phone fields are read as the sender's. Fluent Forms itself requires WordPress 6.5 or later.
 
 = Does this work with WP Job Manager? =
 
