@@ -108,6 +108,57 @@ final class EvaluateAllGuardsTest extends TestCase {
 		$this->assertTrue( Guard_Runner::run( $data, 'comment' ) );
 	}
 
+	// --- a commit held until the host plugin decides ----------------------
+
+	private function clean(): array {
+		return [
+			'content'                        => 'a perfectly ordinary comment',
+			'simple_spam_shield_website_url' => '',
+			'simple_spam_shield_form_loaded' => $this->token(),
+		];
+	}
+
+	public function test_a_deferred_commit_waits_until_it_is_committed(): void {
+		$this->assertTrue( Guard_Runner::run( $this->clean(), 'comment', true ) );
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'], 'not recorded while held' );
+
+		Guard_Runner::commit_deferred();
+		$recorded = $GLOBALS['simple_spam_shield_test_transients'];
+		$this->assertNotEmpty( $recorded );
+
+		// Committing again is a no-op: the hold was used up.
+		$GLOBALS['simple_spam_shield_test_transients'] = [];
+		Guard_Runner::commit_deferred();
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'] );
+	}
+
+	public function test_a_discarded_commit_is_never_recorded(): void {
+		Guard_Runner::run( $this->clean(), 'comment', true );
+		Guard_Runner::discard_deferred();
+		Guard_Runner::commit_deferred();
+
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'] );
+	}
+
+	public function test_a_new_run_drops_an_unsettled_hold(): void {
+		Guard_Runner::run( $this->clean(), 'comment', true );
+		$this->assertTrue( Guard_Runner::run( [ 'content' => 'casino' ] + $this->clean(), 'comment' ) instanceof WP_Error );
+		Guard_Runner::commit_deferred();
+
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'], 'the earlier submission was not committed by a later call' );
+	}
+
+	public function test_a_monitored_submission_is_held_too(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_monitor_mode'] = true;
+		$monitored = [ 'content' => 'casino night' ] + $this->clean();
+
+		$this->assertTrue( Guard_Runner::run( $monitored, 'comment', true ) );
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'] );
+
+		Guard_Runner::commit_deferred();
+		$this->assertNotEmpty( $GLOBALS['simple_spam_shield_test_transients'] );
+	}
+
 	/**
 	 * A submission rejected by another guard must not land in the duplicate
 	 * cache — otherwise the visitor fixes the problem, resubmits, and is

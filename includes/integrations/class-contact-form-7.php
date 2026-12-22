@@ -64,6 +64,11 @@ final class Contact_Form_7 {
 		// 10 it ran last, after every one of them.
 		add_filter( 'wpcf7_spam', [ __CLASS__, 'check' ], 5, 2 );
 
+		// Running first means a submission passes here before those checks
+		// have had their say, so what the guards record about it is held
+		// until every one of them has run.
+		add_filter( 'wpcf7_spam', [ __CLASS__, 'settle' ], PHP_INT_MAX );
+
 		add_filter( 'simple_spam_shield_form_selectors', [ __CLASS__, 'add_selector' ] );
 	}
 
@@ -107,6 +112,25 @@ final class Contact_Form_7 {
 	}
 
 	/**
+	 * Commit what the guards held back, once Contact Form 7's own checks have
+	 * run: only if none of them marked the submission spam. Otherwise a
+	 * genuine visitor refused by, say, an expired Turnstile token would be
+	 * refused again as a duplicate when they resubmit.
+	 *
+	 * @param mixed $spam Contact Form 7's final verdict.
+	 * @return mixed The verdict, unchanged.
+	 */
+	public static function settle( mixed $spam ): mixed {
+		if ( $spam ) {
+			Guard_Runner::discard_deferred();
+		} else {
+			Guard_Runner::commit_deferred();
+		}
+
+		return $spam;
+	}
+
+	/**
 	 * Screen a submission through the guard pipeline.
 	 *
 	 * @param bool  $spam       Whether Contact Form 7 already considers this spam.
@@ -124,7 +148,7 @@ final class Contact_Form_7 {
 			return (bool) $spam;
 		}
 
-		$result = Guard_Runner::run( self::submission_data( $submission ), self::CONTEXT );
+		$result = Guard_Runner::run( self::submission_data( $submission ), self::CONTEXT, true );
 
 		if ( ! is_wp_error( $result ) ) {
 			return (bool) $spam;

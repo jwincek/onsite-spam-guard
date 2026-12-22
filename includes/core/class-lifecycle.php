@@ -18,6 +18,8 @@ declare( strict_types=1 );
 
 namespace Simple_Spam_Shield\Core;
 
+use Simple_Spam_Shield\Integrations\WooCommerce;
+
 final class Lifecycle {
 
 	/** Option: the plugin version whose defaults this site has been given. */
@@ -95,6 +97,8 @@ final class Lifecycle {
 	 * had saved settings on ran the keyword check with no keywords.
 	 */
 	public static function seed_defaults(): void {
+		self::migrate( (string) get_option( self::SEEDED_KEY, '' ) );
+
 		$defaults = Config::get( 'settings', 'defaults', [] );
 
 		foreach ( (array) $defaults as $key => $value ) {
@@ -104,6 +108,47 @@ final class Lifecycle {
 		}
 
 		update_option( self::SEEDED_KEY, SIMPLE_SPAM_SHIELD_VERSION );
+	}
+
+	/**
+	 * Carry a site's settings forward from the version last set up.
+	 *
+	 * Before 1.9.0 every WooCommerce review was checked as a comment: under
+	 * the comment setting and the comment overrides, whatever the review
+	 * setting said. 1.9.0 checks reviews as reviews. So a site that protected
+	 * comments keeps the protection its reviews had: the review setting is
+	 * turned on, and each comment override the reviews have none of is
+	 * copied to them. A review override an owner already set is kept. A site
+	 * that didn't protect comments had unchecked reviews, and now gets what
+	 * its review setting says.
+	 *
+	 * Runs before the defaults are added, so a fresh install, which has no
+	 * settings yet, is left alone. A version below 1.9.0 or none at all (no
+	 * version was recorded before 1.9.0) means the site predates the change.
+	 *
+	 * @param string $from The version the site was last set up for.
+	 */
+	private static function migrate( string $from ): void {
+		if ( '' !== $from && version_compare( $from, '1.9.0', '>=' ) ) {
+			return;
+		}
+
+		if ( ! (bool) get_option( 'simple_spam_shield_protect_comments', true ) ) {
+			return;
+		}
+
+		if ( ! (bool) get_option( 'simple_spam_shield_protect_woo_reviews', true ) ) {
+			update_option( 'simple_spam_shield_protect_woo_reviews', true );
+		}
+
+		foreach ( array_merge( array_keys( Contexts::THRESHOLDS ), [ 'simple_spam_shield_monitor_mode' ] ) as $option ) {
+			$comment = (string) get_option( Contexts::option( $option, 'comment' ), '' );
+			$review  = Contexts::option( $option, WooCommerce::CONTEXT );
+
+			if ( '' !== $comment && '' === (string) get_option( $review, '' ) ) {
+				update_option( $review, $comment );
+			}
+		}
 	}
 
 	/**
@@ -140,7 +185,7 @@ final class Lifecycle {
 	 * Undo this site's scheduled work and cached state.
 	 */
 	private static function tear_down(): void {
-		delete_transient( 'simple_spam_shield_stats' );
+		Database_Manager::flush_stats();
 		wp_clear_scheduled_hook( self::PURGE_HOOK );
 	}
 }

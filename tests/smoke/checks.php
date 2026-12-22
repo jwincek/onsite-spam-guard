@@ -120,6 +120,11 @@ switch ( $mode ) {
 		$row     = $latest_row();
 		$check( is_wp_error( $verdict ), 'spam submitted straight after the update is blocked' );
 		$check( null !== $row && 'blocked' === $row['outcome'], 'and the block is logged' );
+
+		// Set by run.sh on the previous release, before the update.
+		$check( (bool) get_option( 'simple_spam_shield_protect_woo_reviews' ), 'reviews, checked as comments before 1.9.0, are still protected' );
+		$check( '7' === (string) get_option( 'simple_spam_shield_link_limit_max__woo_review' ), 'a comment override the reviews lacked was copied to them' );
+		$check( '20' === (string) get_option( 'simple_spam_shield_rate_limit_max__woo_review' ), 'a review override already set was kept' );
 		break;
 
 	case 'activation':
@@ -198,6 +203,26 @@ switch ( $mode ) {
 		$check( str_contains( $tested, 'Would be blocked by Blocked keywords on WordPress comments.' ) && str_contains( $tested, 'simple-spam-shield-test-untested' ), 'Test a Submission says which check would block a message, and which checks it cannot test' );
 		$check( $rows_were === $count_rows() && $transients === $stored(), 'and logs and records nothing' );
 
+		// The checks see the message as a visitor sent it. kses would remove
+		// these tag-shaped links and the link limit would pass the message.
+		$_POST    = [
+			'simple_spam_shield_test' => 'Test',
+			'_wpnonce'                => wp_create_nonce( 'simple_spam_shield_test_submission' ),
+			'context'                 => 'comment',
+			'author'                  => '',
+			'email'                   => '',
+			'phone'                   => '',
+			'content'                 => 'Visit <https://a.example> <https://b.example> <https://c.example> <https://d.example>',
+			'ip'                      => '',
+		];
+		$_REQUEST = $_POST;
+		ob_start();
+		Submission_Test::render_page();
+		$tested   = (string) ob_get_clean();
+		$_POST    = [];
+		$_REQUEST = [];
+		$check( 1 === preg_match( '/<tr class="simple-spam-shield-test-objects">\s*<td>[^<]*Link/', $tested ), 'Test a Submission sees links written as <https://…>, as a real comment would' );
+
 		$entry = Database_Manager::insert(
 			[
 				'guard'          => 'keyword_block',
@@ -220,6 +245,19 @@ switch ( $mode ) {
 		$prefilled = (string) ob_get_clean();
 		$_GET      = [];
 		$check( str_contains( $prefilled, 'Smoke: a logged message about poker</textarea>' ) && 1 === preg_match( '/<option value="jetpack_form"\s+selected/', $prefilled ) && str_contains( $prefilled, 'value="192.0.2.10"' ), 'which opens the test filled in from the entry' );
+
+		// With the log keeping shortened addresses, the logged one isn't the
+		// sender's, so it is left out. A filter, not the setting: saving the
+		// setting would shorten every address already logged.
+		$shortened = static fn() => 'shortened';
+		add_filter( 'pre_option_simple_spam_shield_log_ip', $shortened );
+		wp_parse_str( (string) wp_parse_url( Submission_Test::entry_url( (int) $entry ), PHP_URL_QUERY ), $_GET );
+		ob_start();
+		Submission_Test::render_page();
+		$prefilled = (string) ob_get_clean();
+		$_GET      = [];
+		remove_filter( 'pre_option_simple_spam_shield_log_ip', $shortened );
+		$check( ! str_contains( $prefilled, 'value="192.0.2.10"' ) && str_contains( $prefilled, 'the IP address is left blank' ), 'but leaves the IP address out when the log keeps shortened ones' );
 		$wpdb->delete( $log_table, [ 'id' => (int) $entry ] );
 
 		$tests  = apply_filters( 'site_status_tests', [ 'direct' => [], 'async' => [] ] );
@@ -739,6 +777,15 @@ switch ( $mode ) {
 		wp_delete_post( $post_id, true );
 		delete_option( 'wordpress_api_key' );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		// Akismet's deactivation always posts to its API, key or no key, so it
+		// is deactivated here, where that request is answered. run.sh then
+		// deletes its files, which runs none of its code.
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$before = count( $requests );
+		deactivate_plugins( 'akismet/akismet.php' );
+		$check( ! is_plugin_active( 'akismet/akismet.php' ), 'Akismet is deactivated with its requests still answered' );
+		$check( count( $requests ) > $before && str_contains( (string) end( $requests ), 'deactivate' ), 'and its deactivation request was answered here, not sent' );
 		break;
 
 	/*

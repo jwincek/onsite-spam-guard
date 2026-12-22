@@ -57,6 +57,13 @@ echo "WordPress $( wpcli core version ) on PHP $( wpcli eval 'echo PHP_VERSION;'
 stage "1. Upgrade from ${UPGRADE_FROM} without reactivation"
 wpcli plugin install "${SLUG}" --version="${UPGRADE_FROM}" --activate --force --quiet
 from_schema="$( wpcli option get simple_spam_shield_db_version )"
+# Before 1.9.0 reviews were checked as comments whatever the review setting
+# said. A site with comments protected, reviews switched off and comment
+# overrides set should keep that protection for its reviews.
+wpcli option update simple_spam_shield_protect_woo_reviews 0 --quiet
+wpcli option update simple_spam_shield_link_limit_max__comment 7 --quiet
+wpcli option update simple_spam_shield_rate_limit_max__comment 5 --quiet
+wpcli option update simple_spam_shield_rate_limit_max__woo_review 20 --quiet
 install_build
 checks upgrade "${from_schema}"
 
@@ -101,10 +108,12 @@ checks log-cap --exec="define( 'WP_ADMIN', true );"
 
 stage "11. Alongside Akismet"
 # The real Akismet, from WordPress.org; checks.php answers its requests, so
-# none leaves the machine. Removed again before the uninstall stage.
+# none leaves the machine. Activating it sends none. checks.php also
+# deactivates it, because its deactivation always posts to its API; deleting
+# the files afterwards runs none of its code. Gone before the uninstall stage.
 wpcli plugin install akismet --activate --quiet
 checks akismet
-wpcli plugin uninstall akismet --deactivate --quiet
+wpcli plugin delete akismet --quiet
 
 stage "12. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet

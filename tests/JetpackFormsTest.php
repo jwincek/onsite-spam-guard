@@ -120,6 +120,37 @@ final class JetpackFormsTest extends TestCase {
 		$this->assertSame( 5, has_filter( 'grunion_contact_form_is_spam', [ Jetpack_Forms::class, 'check_form' ] ) );
 	}
 
+	// --- what the guards record waits for Jetpack's own checks -------------
+
+	public function test_nothing_is_recorded_before_jetpacks_own_checks_have_run(): void {
+		$this->assertFalse( Jetpack_Forms::check_form( false, $this->akismet_values() ) );
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'], 'the duplicate guard has not recorded it yet' );
+
+		$this->assertFalse( Jetpack_Forms::settle( false ) );
+		$this->assertNotEmpty( $GLOBALS['simple_spam_shield_test_transients'], 'recorded once Jetpack accepted it' );
+	}
+
+	public function test_a_submission_jetpack_refuses_afterwards_is_not_recorded(): void {
+		foreach ( [ true, new WP_Error( 'feedback-discarded', 'Feedback discarded.' ) ] as $refused ) {
+			$GLOBALS['simple_spam_shield_test_transients'] = [];
+			$this->assertFalse( Jetpack_Forms::check_form( false, $this->akismet_values() ) );
+
+			$this->assertSame( $refused, Jetpack_Forms::settle( $refused ) );
+			$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'] );
+
+			// The visitor resubmits the same message: not refused as a duplicate.
+			$this->assertFalse( Jetpack_Forms::check_form( false, $this->akismet_values() ) );
+			Jetpack_Forms::settle( false );
+		}
+	}
+
+	public function test_the_held_commit_is_settled_after_every_other_check(): void {
+		$GLOBALS['simple_spam_shield_test_filters'] = [];
+		Jetpack_Forms::init();
+		$this->assertSame( PHP_INT_MAX, has_filter( 'jetpack_contact_form_is_spam', [ Jetpack_Forms::class, 'settle' ] ) );
+		$this->assertSame( PHP_INT_MAX, has_filter( 'grunion_contact_form_is_spam', [ Jetpack_Forms::class, 'settle' ] ) );
+	}
+
 	public function test_a_discard_from_akismet_is_passed_through(): void {
 		// Jetpack's Akismet check returns a WP_Error to discard a submission.
 		$discard = new WP_Error( 'feedback-discarded', 'Feedback discarded.' );

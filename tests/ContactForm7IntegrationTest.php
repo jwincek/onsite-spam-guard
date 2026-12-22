@@ -319,6 +319,37 @@ final class ContactForm7IntegrationTest extends TestCase {
 		$this->assertFalse( Contact_Form_7::check( false, new stdClass() ) );
 	}
 
+	// --- what the guards record waits for Contact Form 7's own checks -------
+
+	public function test_nothing_is_recorded_before_contact_form_7s_own_checks_have_run(): void {
+		$_POST['simple_spam_shield_form_loaded'] = $this->token();
+
+		$this->assertFalse( Contact_Form_7::check( false, $this->submission() ) );
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'], 'the duplicate guard has not recorded it yet' );
+
+		$this->assertFalse( Contact_Form_7::settle( false ) );
+		$this->assertNotEmpty( $GLOBALS['simple_spam_shield_test_transients'], 'recorded once Contact Form 7 accepted it' );
+	}
+
+	public function test_a_submission_turnstile_refuses_can_be_sent_again(): void {
+		// Passes here at 5, then Turnstile (9) marks it spam: an expired token.
+		$_POST['simple_spam_shield_form_loaded'] = $this->token();
+		$this->assertFalse( Contact_Form_7::check( false, $this->submission() ) );
+		$this->assertTrue( Contact_Form_7::settle( true ) );
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_transients'] );
+
+		// The visitor redoes the widget and resubmits the same message.
+		$this->assertFalse( Contact_Form_7::check( false, $this->submission() ), 'not refused as a duplicate' );
+	}
+
+	public function test_the_held_commit_is_settled_after_every_other_check(): void {
+		if ( ! defined( 'WPCF7_VERSION' ) ) {
+			define( 'WPCF7_VERSION', '6.2.6' );
+		}
+		Contact_Form_7::init();
+		$this->assertSame( PHP_INT_MAX, has_filter( 'wpcf7_spam', [ Contact_Form_7::class, 'settle' ] ) );
+	}
+
 	public function test_forms_are_checked_ahead_of_contact_form_7s_own_checks(): void {
 		// init() registers only when Contact Form 7 is loaded. Nothing else
 		// in the unit tests reads the constant.

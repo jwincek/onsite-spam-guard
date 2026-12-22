@@ -47,8 +47,11 @@ final class Proxy_Diagnostics {
 			'resolved'     => Request::ip(),
 			'allowlisted'  => '' !== trim( (string) get_option( 'simple_spam_shield_allowlist', '' ) ),
 			// Blocking, not just logging: a rate limit in log-only mode refuses
-			// nobody, however many visitors share an address.
-			'rate_limited' => (bool) get_option( 'simple_spam_shield_rate_limit_enabled', false ) && ! Guard_Runner::is_log_only( 'rate_limit' ),
+			// nobody, however many visitors share an address. Nor does one
+			// with a maximum of 0, which Rate_Limit treats as no limit.
+			'rate_limited' => (bool) get_option( 'simple_spam_shield_rate_limit_enabled', false )
+				&& ! Guard_Runner::is_log_only( 'rate_limit' )
+				&& (int) get_option( 'simple_spam_shield_rate_limit_max', Contexts::THRESHOLDS['simple_spam_shield_rate_limit_max']['default'] ) > 0,
 		];
 	}
 

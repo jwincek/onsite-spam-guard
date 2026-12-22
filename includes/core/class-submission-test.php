@@ -33,6 +33,7 @@ use Simple_Spam_Shield\Guards\Own_Domain_Sender;
 use Simple_Spam_Shield\Guards\Placeholder_Phone;
 use Simple_Spam_Shield\Guards\Rate_Limit;
 use Simple_Spam_Shield\Guards\Time_Gate;
+use Simple_Spam_Shield\Integrations\WooCommerce;
 
 final class Submission_Test {
 
@@ -273,14 +274,28 @@ final class Submission_Test {
 		if ( isset( $_POST['simple_spam_shield_test'] ) ) {
 			check_admin_referer( self::NONCE );
 
-			$input   = [
-				'author'  => isset( $_POST['author'] ) ? wp_kses_post( wp_unslash( $_POST['author'] ) ) : '',
+			$context = isset( $_POST['context'] ) ? sanitize_key( wp_unslash( $_POST['context'] ) ) : $context;
+
+			// The checks are given the name and message as a visitor sent them,
+			// which is what every form hands them: a comment is checked before
+			// WordPress filters its HTML, and Contact Form 7 and Jetpack pass
+			// the posted values. kses or sanitize_textarea_field() would remove
+			// anything shaped like a tag, such as <https://…>, and turn & into
+			// &amp;, so the test could pass what a real submission fails. Only
+			// invalid UTF-8 is removed; every output of them is escaped.
+			$input = [
+				'author'  => isset( $_POST['author'] ) ? wp_check_invalid_utf8( wp_unslash( $_POST['author'] ), true ) : '',
 				'email'   => isset( $_POST['email'] ) ? sanitize_text_field( wp_unslash( $_POST['email'] ) ) : '',
 				'phone'   => isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '',
-				'content' => isset( $_POST['content'] ) ? wp_kses_post( wp_unslash( $_POST['content'] ) ) : '',
+				'content' => isset( $_POST['content'] ) ? wp_check_invalid_utf8( wp_unslash( $_POST['content'] ), true ) : '',
 				'ip'      => isset( $_POST['ip'] ) ? sanitize_text_field( wp_unslash( $_POST['ip'] ) ) : '',
 			];
-			$context = isset( $_POST['context'] ) ? sanitize_key( wp_unslash( $_POST['context'] ) ) : $context;
+
+			// WordPress strips tags from a comment's name before the check
+			// sees it (wp_handle_comment_submission()); reviews are comments.
+			if ( in_array( $context, [ 'comment', WooCommerce::CONTEXT ], true ) ) {
+				$input['author'] = trim( wp_strip_all_tags( $input['author'] ) );
+			}
 
 			return [
 				'input'      => $input,
@@ -296,8 +311,10 @@ final class Submission_Test {
 
 		if ( null !== $row ) {
 			$input['content'] = (string) $row['content'];
-			$input['ip']      = filter_var( (string) $row['ip_address'], FILTER_VALIDATE_IP ) ? (string) $row['ip_address'] : '';
-			$context          = (string) $row['context'];
+			// A shortened address is still a valid one, but not the sender's:
+			// the allowlist would be checked against the wrong address.
+			$input['ip'] = Request::LOG_IP_FULL === Request::log_ip_mode() && filter_var( (string) $row['ip_address'], FILTER_VALIDATE_IP ) ? (string) $row['ip_address'] : '';
+			$context     = (string) $row['context'];
 		}
 
 		return [
@@ -329,7 +346,13 @@ final class Submission_Test {
 		echo '<p>' . esc_html__( 'Enter a message as a visitor would send it, choose the form, and see which checks would object and why. Nothing is blocked, logged or counted.', 'onsite-spam-guard' ) . '</p>';
 
 		if ( $request['from_entry'] ) {
-			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Filled in from a Spam Logs entry. The log keeps the first 500 characters of a message and not the sender\'s name or email, so add those if the original had them; the result can differ from the original\'s.', 'onsite-spam-guard' ) . '</p></div>';
+			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Filled in from a Spam Logs entry. The log keeps the first 500 characters of a message, with HTML it doesn\'t allow removed, and not the sender\'s name or email, so add those if the original had them; the result can differ from the original\'s.', 'onsite-spam-guard' );
+
+			if ( Request::LOG_IP_FULL !== Request::log_ip_mode() ) {
+				echo ' ' . esc_html__( 'The log keeps shortened IP addresses or none, so the IP address is left blank.', 'onsite-spam-guard' );
+			}
+
+			echo '</p></div>';
 		}
 
 		$ip_error = '' !== $input['ip'] && ! filter_var( $input['ip'], FILTER_VALIDATE_IP );

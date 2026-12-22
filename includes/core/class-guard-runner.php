@@ -40,6 +40,14 @@ final class Guard_Runner {
 	private static ?array $last_result = null;
 
 	/**
+	 * Commit held back by a run with $defer_commit, until the integration
+	 * knows whether its host plugin accepted the submission.
+	 *
+	 * @var array{guards: Guard_Interface[], data: array, context: string}|null
+	 */
+	private static ?array $deferred = null;
+
+	/**
 	 * Slug => whether the guard starts in log-only mode, from each
 	 * definition's `log_only_by_default`. Filled by init().
 	 *
@@ -180,12 +188,20 @@ final class Guard_Runner {
 	/**
 	 * Run all enabled guards against a submission.
 	 *
-	 * @param array  $data    Submission data (comment fields, form fields, etc.).
-	 * @param string $context One of 'comment', 'woo_review', 'jetpack_form'.
+	 * An integration that checks ahead of its host plugin's own spam checks
+	 * passes $defer_commit: the submission is accepted here, but the host may
+	 * still refuse it, and a guard must not record a submission something
+	 * else rejected. The commit is then held until the integration calls
+	 * commit_deferred() or discard_deferred().
+	 *
+	 * @param array  $data         Submission data (comment fields, form fields, etc.).
+	 * @param string $context      One of 'comment', 'woo_review', 'jetpack_form'.
+	 * @param bool   $defer_commit Hold the commit of an accepted submission.
 	 * @return \WP_Error|true  True if all guards pass, WP_Error on first failure.
 	 */
-	public static function run( array $data, string $context ): \WP_Error|true {
+	public static function run( array $data, string $context, bool $defer_commit = false ): \WP_Error|true {
 		self::$last_result = null;
+		self::$deferred    = null;
 
 		if ( ! (bool) get_option( 'simple_spam_shield_enabled', true ) ) {
 			self::remember( self::RESULT_OFF, [], $context );
@@ -250,9 +266,7 @@ final class Guard_Runner {
 				self::log_block( $on_try[0], $context, $trial->get_error_message(), $data, $on_try, Database_Manager::OUTCOME_LOG_ONLY );
 			}
 
-			foreach ( $enabled as $guard ) {
-				$guard->commit( $data, $context );
-			}
+			self::commit( $enabled, $data, $context, $defer_commit );
 
 			self::remember( self::RESULT_PASSED, [], $context, $on_try );
 			return true;
@@ -267,9 +281,7 @@ final class Guard_Runner {
 			// deliberately does not fire: it promises a block, and a listener
 			// acting on it — banning an address, say — would otherwise act on
 			// traffic that was let through.
-			foreach ( $enabled as $guard ) {
-				$guard->commit( $data, $context );
-			}
+			self::commit( $enabled, $data, $context, $defer_commit );
 
 			self::remember( Database_Manager::OUTCOME_MONITORED, $matched, $context, $on_try );
 			return true;
@@ -303,6 +315,51 @@ final class Guard_Runner {
 		do_action( 'simple_spam_shield_blocked', $matched[0], $context, $matched, $data );
 
 		return $verdict;
+	}
+
+	/**
+	 * Commit a submission held back by run() with $defer_commit, now that the
+	 * host plugin has accepted it. Does nothing if no commit is held.
+	 */
+	public static function commit_deferred(): void {
+		$deferred       = self::$deferred;
+		self::$deferred = null;
+
+		if ( null !== $deferred ) {
+			self::commit( $deferred['guards'], $deferred['data'], $deferred['context'], false );
+		}
+	}
+
+	/**
+	 * Drop a held commit: the host plugin refused the submission after this
+	 * plugin accepted it, so no guard should record it.
+	 */
+	public static function discard_deferred(): void {
+		self::$deferred = null;
+	}
+
+	/**
+	 * Tell each enabled guard an accepted submission went through, or hold
+	 * that until the host plugin has decided.
+	 *
+	 * @param Guard_Interface[] $guards  The guards that evaluated it.
+	 * @param array             $data    Submission data.
+	 * @param string            $context Form context.
+	 * @param bool              $defer   Hold the commit for commit_deferred().
+	 */
+	private static function commit( array $guards, array $data, string $context, bool $defer ): void {
+		if ( $defer ) {
+			self::$deferred = [
+				'guards'  => $guards,
+				'data'    => $data,
+				'context' => $context,
+			];
+			return;
+		}
+
+		foreach ( $guards as $guard ) {
+			$guard->commit( $data, $context );
+		}
 	}
 
 	/**

@@ -25,9 +25,15 @@ The user-facing changelog shipped to WordPress.org lives in the
   recently; another plugin's check might record something. Input is judged
   as an anonymous visitor's, from the IP address entered, so the own-domain
   check doesn't exempt you and the allowlist sees the visitor's address, not
-  yours. Each Spam Logs entry has a **Test** link that opens the page filled
-  in from it (the log keeps the first 500 characters and no name or email,
-  and the page says so), and the Spam Logs header links to the page.
+  yours. The name and message reach the checks as typed, as a form's do: HTML
+  filtering would remove tag-shaped text such as `<https://…>` and change
+  `&`, so a test could pass what a real submission fails. A comment or
+  review's name has its tags stripped first, as WordPress does. Each Spam
+  Logs entry has a **Test** link that opens the page filled in from it (the
+  log keeps the first 500 characters, with HTML it doesn't allow removed, and
+  no name or email, and the page says so; when the log keeps shortened IP
+  addresses or none, the address is left blank), and the Spam Logs header
+  links to the page.
 - The dashboard's **At a Glance** box shows how many submissions were blocked
   as spam this week, linked to the Spam Logs filtered to them (#60). When
   monitor mode let anything through, a second line says how many, linked to
@@ -41,8 +47,8 @@ The user-facing changelog shipped to WordPress.org lives in the
   not recommended, when a forwarded header shows a proxy the plugin is not
   using and the rate limit is on (#61). Every visitor then appears to come
   from the proxy and draws on one allowance, so a single busy window can
-  refuse everyone's submissions. A rate limit set to Log only refuses nobody
-  and leaves the verdict at recommended.
+  refuse everyone's submissions. A rate limit set to Log only, or with a
+  maximum of 0, refuses nobody and leaves the verdict at recommended.
 - Checks run before Akismet, so a submission this plugin refuses no longer
   costs an Akismet check or sends the submission to Akismet (#89). Contact
   Form 7 and Jetpack forms are checked at priority 5, ahead of their own
@@ -58,7 +64,13 @@ The user-facing changelog shipped to WordPress.org lives in the
   before the next. Return false from the new
   `simple_spam_shield_skip_akismet` filter to keep Akismet checking every
   comment. Whatever this plugin lets through, monitored, logged only or
-  allowlisted, still reaches Akismet.
+  allowlisted, still reaches Akismet. Checking first means a Contact Form 7
+  or Jetpack submission passes here before the host plugin's own checks have
+  run, so what the guards record about an accepted submission (the duplicate
+  check's fingerprint) is held until the end of the host's spam filter and
+  kept only if nothing there refused it. A visitor refused by, say, an
+  expired Turnstile token can send the same message again without being
+  refused as a duplicate.
 
 ### Fixed
 - Multisite (#2). On a network-activated install, subsites never got the
@@ -90,9 +102,27 @@ The user-facing changelog shipped to WordPress.org lives in the
   type (`product`, once WooCommerce has loaded), checks and logs them as
   `woo_review` under the review setting, and leaves the comment setting to
   comments. A blog post's comments with review protection on and comment
-  protection off are, as the setting says, not checked.
+  protection off are, as the setting says, not checked. On updating, a site
+  that protected comments keeps the protection its reviews had: **WooCommerce
+  product reviews** is switched on if it was off, and each per-form override
+  set for comments (monitor mode or a threshold) that reviews don't have is
+  copied to them; a review override already set is kept. A site that didn't
+  protect comments had unchecked reviews, and its reviews now follow the
+  review setting.
 
 ### Internal
+- `Guard_Runner::run()` takes a third argument, `$defer_commit`, that holds
+  an accepted submission's commit until `Guard_Runner::commit_deferred()` or
+  `discard_deferred()`; the Contact Form 7 and Jetpack integrations settle it
+  in a `PHP_INT_MAX` callback on their spam filters. The migration of review
+  settings runs in `Lifecycle::seed_defaults()`, before any default is added,
+  for a site last set up before 1.9.0.
+- The smoke test's Akismet stage deactivates Akismet itself, while it still
+  answers Akismet's requests, and run.sh deletes the files without running
+  its code: Akismet's deactivation always posts to its API, key or no key,
+  and uninstalling it from a separate WP-CLI process sent that request. The
+  upgrade stage switches reviews off and sets comment overrides on the
+  previous release, and checks the update carried them over.
 - `Guard_Runner::guards()` returns the registered guards, and
   `Guard_Runner::is_allowlisted()` is public, for `Core\Submission_Test`.
   `Database_Manager::get_entry()` reads one log row.
