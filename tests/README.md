@@ -20,7 +20,7 @@ CI runs the same suite on PHP 8.2, 8.3, and 8.4 (`.github/workflows/ci.yml`).
 | The pipeline | `EvaluateAllGuardsTest` — every enabled guard is evaluated, the highest-weight objection is the verdict, and `commit()` runs only on acceptance · `GuardRegistrationTest` — guards registered by other plugins through `simple_spam_shield_guards`, and malformed ones refused · `MonitorModeTest` — monitor mode site-wide and per form · `MonitorReviewTest` — the review of a monitored form and "Enforce this form" · `DecisionsTest` — `Guard_Runner::last_result()`, the verdict stored on each Jetpack response, the owner's decisions counted against it, and what the admin screens say about them · `LogOnlyTest` — guards set to Log only: logged but never blocking, beside the guards that do, and what the log, decisions and abilities make of it |
 | Guards, one file each | `HoneypotTest`, `HoneypotFieldNameTest` (the per-site field name), `TimeGateTest`, `NonceTest` (the signature guard), `LinkLimitTest`, `KeywordBlockTest`, `DuplicateTest`, `RateLimitTest`, `BehavioralTest` — blocking and passing paths · `StructuralChecksTest` — a link in the name, a sender at the site's own domain, placeholder phone numbers and the site's own address in the message · `ConfigurableWindowsTest` — the duplicate and rate-limit windows |
 | Per-form settings | `PerContextConfigTest` — the contexts registry and per-form overrides · `ContextDefaultsTest` — thresholds a context brings with it, and where they sit in the chain |
-| Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
+| Integrations | `CommentsIntegrationTest` — a comment through the real pipeline to the spam queue · `JetpackFormsTest` · `ContactForm7IntegrationTest` · `WPFormsIntegrationTest` — field types mapped, the refusal as WPForms' form error, the commit held until WPForms accepts · `JobManagerIntegrationTest` · `BuddyPressMessagesTest` · `RegistrationTest` (WordPress, WooCommerce and BuddyPress signup) · `AbilitiesApiTest` — the read-only abilities, including that no personal data leaves |
 | Core pieces | `TokenTest` — the signed form token · `RequestTest` — visitor-IP resolution behind trusted proxies · `ProxyDiagnosticsTest` — the proxy verdict, critical behind an unused proxy with the rate limit blocking · `AllowlistTest` · `DatabaseManagerTest` — the prepared filter-clause builder · `LogCapTest` — the log's size limit, and the summaries saying when entries inside their period were deleted · `LogIpTest` — how much of each IP address the log keeps, rewriting entries already logged, Jetpack's forget-IP filter, and the privacy-policy text · `ApiTest` — the public functions in `includes/api.php` · `SettingsLinkTest` · `LifecycleTest` — activation, deactivation and per-site setup on a single site and a network · `AtAGlanceTest` — the week's count in the dashboard's At a Glance box · `SubmissionTestTest` — the Test a Submission page: which checks run, the verdict, judging as an anonymous visitor, and that nothing is logged, announced or spent |
 
 ## Smoke test on a real WordPress
@@ -31,8 +31,10 @@ an upgrade from the previous release by replacing its files (no reactivation,
 no `admin_init`, as an automatic update runs), uninstall, fresh activation, the
 admin screens, the guard pipeline, the abilities, every integration with its
 host plugin absent, decisions on Jetpack responses (Jetpack's post type and spam
-status stood in, the posts and queries real), the log's size limit, and a debug
-log free of errors from the plugin. `smoke/checks.php` holds the assertions for each stage.
+status stood in, the posts and queries real), WooCommerce reviews, the log's
+size limit, comments alongside the real Akismet, WPForms forms through the real
+WPForms Lite (both installed from WordPress.org, every request they make
+answered locally), and a debug log free of errors from the plugin. `smoke/checks.php` holds the assertions for each stage.
 
 CI's `wp-smoke` job runs it at both ends of the claimed range, and between:
 

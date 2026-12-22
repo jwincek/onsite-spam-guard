@@ -24,10 +24,16 @@
 #   8. Jetpack response decisions, with Jetpack's post type and spam status
 #      stood in: verdicts stored on save, owner decisions counted, the
 #      monitored review's queries.
-#   9. Log size cap: the newest entries kept, the summary counting from
+#   9. WooCommerce reviews, with WooCommerce's init hook and product post
+#      type stood in: checked and logged as reviews under their own setting.
+#  10. Log size cap: the newest entries kept, the summary counting from
 #      when the log is complete and saying why, clearing resetting it.
-#  10. Uninstall, including the verdicts and decisions on responses.
-#  11. The debug log holds no error from this plugin (see scan_log).
+#  11. Comments alongside the real Akismet: what this plugin refuses never
+#      reaches Akismet, and none of Akismet's requests leaves the machine.
+#  12. The real WPForms Lite: the fields inside its form, refusals as its
+#      form error, nothing recorded until it accepts a submission.
+#  13. Uninstall, including the verdicts and decisions on responses.
+#  14. The debug log holds no error from this plugin (see scan_log).
 #
 # Usage:
 #   tests/smoke/run.sh <wordpress-dir> <built-plugin-dir>
@@ -115,9 +121,19 @@ wpcli plugin install akismet --activate --quiet
 checks akismet
 wpcli plugin delete akismet --quiet
 
-stage "12. Uninstall"
+stage "12. Alongside WPForms"
+# The real WPForms Lite, from WordPress.org. checks.php activates and
+# deactivates it and answers every request it makes in between, so none
+# leaves the machine. Deleting the files afterwards runs none of its code.
+# Gone before the uninstall stage.
+wpcli plugin install wpforms-lite --quiet
+checks wpforms-activate
+checks wpforms
+wpcli plugin delete wpforms-lite --quiet
+
+stage "13. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "13. PHP errors"
+stage "14. PHP errors"
 scan_log

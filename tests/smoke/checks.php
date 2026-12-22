@@ -25,6 +25,7 @@ use Simple_Spam_Shield\Core\Submission_Test;
 use Simple_Spam_Shield\Guards\Honeypot;
 use Simple_Spam_Shield\Integrations\Comments;
 use Simple_Spam_Shield\Integrations\Jetpack_Forms;
+use Simple_Spam_Shield\Integrations\WPForms;
 
 $mode     = $args[0] ?? '';
 $failures = 0;
@@ -101,6 +102,37 @@ $as_admin = static function (): void {
 	wp_set_current_user( (int) ( $admins[0] ?? 0 ) );
 	do_action( 'admin_init' );
 	do_action( 'admin_menu' );
+};
+
+// Answers every outgoing request this process makes, so none leaves the
+// machine, and records each URL. WordPress.org's update and version checks
+// get an empty answer: refused, WordPress 6.2 raises a PHP warning that the
+// log scan would fail on. Everything else is refused.
+$requests        = [];
+$answer_requests = static function () use ( &$requests ): void {
+	add_filter(
+		'pre_http_request',
+		static function ( $pre, $args, $url ) use ( &$requests ) {
+			$requests[] = (string) $url;
+
+			if ( 'api.wordpress.org' !== wp_parse_url( (string) $url, PHP_URL_HOST ) ) {
+				return new WP_Error( 'osg_smoke_offline', 'Answered by the smoke test.' );
+			}
+
+			return [
+				'headers'  => [],
+				'body'     => wp_json_encode( [ 'plugins' => [], 'themes' => [], 'translations' => [], 'no_update' => [], 'offers' => [] ] ),
+				'response' => [
+					'code'    => 200,
+					'message' => 'OK',
+				],
+				'cookies'  => [],
+				'filename' => null,
+			];
+		},
+		10,
+		3
+	);
 };
 
 switch ( $mode ) {
@@ -384,12 +416,13 @@ switch ( $mode ) {
 			'WooCommerce'    => class_exists( 'WooCommerce' ),
 			'Jetpack'        => class_exists( 'Jetpack' ),
 			'Contact Form 7' => defined( 'WPCF7_VERSION' ),
+			'WPForms'        => defined( 'WPFORMS_VERSION' ),
 			'WP Job Manager' => class_exists( 'WP_Job_Manager' ),
 			'BuddyPress'     => function_exists( 'buddypress' ),
 		];
 		$check( ! in_array( true, $hosts, true ), 'no host plugin is active (' . implode( ', ', array_keys( $hosts ) ) . ')' );
 
-		foreach ( [ 'Comments', 'WooCommerce', 'Jetpack_Forms', 'Job_Manager', 'Contact_Form_7', 'BuddyPress_Messages', 'Registration', 'Abilities_API' ] as $integration ) {
+		foreach ( [ 'Comments', 'WooCommerce', 'Jetpack_Forms', 'Job_Manager', 'Contact_Form_7', 'WPForms', 'BuddyPress_Messages', 'Registration', 'Abilities_API' ] as $integration ) {
 			call_user_func( [ "Simple_Spam_Shield\\Integrations\\{$integration}", 'init' ] );
 			$check( true, "{$integration}::init() runs without its host" );
 		}
@@ -786,6 +819,152 @@ switch ( $mode ) {
 		deactivate_plugins( 'akismet/akismet.php' );
 		$check( ! is_plugin_active( 'akismet/akismet.php' ), 'Akismet is deactivated with its requests still answered' );
 		$check( count( $requests ) > $before && str_contains( (string) end( $requests ), 'deactivate' ), 'and its deactivation request was answered here, not sent' );
+		break;
+
+	/*
+	 * The real WPForms Lite, a fresh copy from WordPress.org each run (#38), so
+	 * a change to its hooks or markup fails here rather than on a site. The
+	 * submissions go through WPForms' own processor: the rendered form must
+	 * carry the fields, a refusal must arrive as WPForms' form error and stop
+	 * it, and what the guards record must wait until WPForms accepts it.
+	 */
+	case 'wpforms-activate':
+		$answer_requests();
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		$activated = activate_plugin( 'wpforms-lite/wpforms.php' );
+		$check( null === $activated && is_plugin_active( 'wpforms-lite/wpforms.php' ), 'WPForms is activated with its requests answered here (' . count( $requests ) . ' answered)' );
+		break;
+
+	case 'wpforms':
+		global $wpdb;
+		$answer_requests();
+		// Its notifications are off; this is in case a version sends one anyway.
+		add_filter( 'pre_wp_mail', '__return_true' );
+
+		$check( defined( 'WPFORMS_VERSION' ) && function_exists( 'wpforms' ), 'WPForms ' . ( defined( 'WPFORMS_VERSION' ) ? WPFORMS_VERSION : '' ) . ' is loaded' );
+		$check( false !== has_action( 'wpforms_process_before', [ WPForms::class, 'check' ] ), 'and its submissions are checked' );
+
+		// A contact form as the builder saves one. WPForms' own honeypot is on:
+		// it treats unknown keys in wpforms[fields] as filled in, which the
+		// plugin's fields must not be. Its time limit and AJAX submission are
+		// off, because they need a browser this request doesn't have.
+		$admins = get_users( [ 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ] );
+		wp_set_current_user( (int) ( $admins[0] ?? 0 ) );
+		$form_id = (int) wpforms()->obj( 'form' )->add( 'Smoke contact form', [], [] );
+		wpforms()->obj( 'form' )->update(
+			$form_id,
+			[
+				'id'       => $form_id,
+				'field_id' => 4,
+				'fields'   => [
+					1 => [ 'id' => '1', 'type' => 'name', 'label' => 'Name', 'format' => 'first-last', 'required' => '1' ],
+					2 => [ 'id' => '2', 'type' => 'email', 'label' => 'Email', 'required' => '1' ],
+					3 => [ 'id' => '3', 'type' => 'textarea', 'label' => 'Message', 'required' => '1' ],
+				],
+				'settings' => [
+					'form_title'          => 'Smoke contact form',
+					'submit_text'         => 'Send',
+					'ajax_submit'         => '0',
+					'antispam_v3'         => '1',
+					'anti_spam'           => [ 'time_limit' => [ 'enable' => '0' ] ],
+					'notification_enable' => '0',
+					'confirmations'       => [ 1 => [ 'type' => 'message', 'message' => '<p>Thanks.</p>' ] ],
+				],
+			]
+		);
+		wp_set_current_user( 0 );
+		$check( $form_id > 0, "a WPForms form is created ({$form_id})" );
+
+		$form   = (string) do_shortcode( '[wpforms id="' . $form_id . '"]' );
+		$start  = strpos( $form, '<form' );
+		$end    = strrpos( $form, '</form>' );
+		$at     = strpos( $form, 'name="simple_spam_shield_form_loaded"' );
+		$submit = strpos( $form, 'name="wpforms[submit]"' );
+		$check( 1 === substr_count( $form, 'name="simple_spam_shield_form_loaded"' ) && 1 === substr_count( $form, 'onsite-spam-guard-hp-wrap' ), 'the rendered form carries the honeypot and token once' );
+		$check( false !== $start && false !== $at && false !== $end && $start < $at && $at < $end, 'inside the form' );
+		$check( false !== $submit && $at < $submit, 'before the submit button' );
+		$check( ! str_contains( $form, 'wpforms[fields][' . Honeypot::field_name() ), 'outside wpforms[fields], where WPForms would take them for its own honeypot' );
+
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', $form, $token );
+		$token = $token[1] ?? '';
+		sleep( 4 );
+
+		// Another documentation address, so earlier stages' submissions don't
+		// count toward this sender's rate limit.
+		$_SERVER['REMOTE_ADDR'] = '192.0.2.38';
+		$kept                   = (int) $wpdb->get_var( "SELECT COALESCE( MAX( id ), 0 ) FROM {$log_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$process                = wpforms()->obj( 'process' );
+
+		// One submission as WPForms' listener hands it over, with the plugin's
+		// fields beside wpforms[] as the browser posts them.
+		$submit = static function ( string $message, array $extra = [], string $email = 'jane@example.com' ) use ( $form_id, $token, $process ): string {
+			$entry = [
+				'id'     => (string) $form_id,
+				'fields' => [
+					1 => [ 'first' => 'Jane', 'last' => 'Doe' ],
+					2 => $email,
+					3 => $message,
+				],
+			];
+			$_POST = array_merge(
+				[
+					'wpforms'                            => $entry,
+					'simple_spam_shield_form_loaded'     => $token,
+					'simple_spam_shield_behavioral_data' => '',
+				],
+				$extra
+			);
+			$before = did_action( 'wpforms_process_complete' );
+			$process->process( $entry );
+			$errors = $process->errors[ $form_id ] ?? [];
+
+			if ( did_action( 'wpforms_process_complete' ) > $before ) {
+				return 'accepted';
+			}
+
+			return (string) ( $errors['header'] ?? ( $errors ? 'field errors' : 'no error, not completed' ) );
+		};
+		$rows = static function () use ( $log_table, $kept ): array {
+			global $wpdb;
+			return $wpdb->get_results( $wpdb->prepare( "SELECT guard, context FROM {$log_table} WHERE id > %d ORDER BY id", $kept ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		};
+		$last_guard = static function () use ( $rows ): string {
+			$logged = $rows();
+			return (string) ( $logged ? $logged[ array_key_last( $logged ) ]['guard'] : '' );
+		};
+
+		$result = $submit( 'Hello, do you ship to Canada?' );
+		$check( 'accepted' === $result, "a genuine message is accepted ({$result})" );
+		$check( [] === $rows(), 'and nothing is logged' );
+
+		$result = $submit( 'Hello, do you ship to Canada?' );
+		$check( 'accepted' !== $result && 'duplicate' === $last_guard(), "the same message again is refused as a duplicate ({$result})" );
+
+		$result = $submit( 'A different message.', [ Honeypot::field_name() => 'https://spam.example/' ] );
+		$check( 'accepted' !== $result && 'honeypot' === $last_guard(), "a filled honeypot is refused with WPForms' form error ({$result})" );
+
+		// "casino" is on the default keyword list.
+		$result = $submit( 'Cheap casino deals every day.' );
+		$check( 'accepted' !== $result && 'keyword_block' === $last_guard(), "a blocked keyword in the message field is refused ({$result})" );
+
+		$logged = $rows();
+		$check( 3 === count( $logged ) && [ 'wpforms' ] === array_values( array_unique( array_column( $logged, 'context' ) ) ), 'each refusal is logged once, as WPForms' );
+
+		// WPForms refuses it after the plugin's check: the email is required.
+		$result = $submit( 'Is the shop open on Sundays?', [], '' );
+		$check( 'accepted' !== $result && 3 === count( $rows() ), "a submission WPForms refuses is not logged by the plugin ({$result})" );
+		$result = $submit( 'Is the shop open on Sundays?' );
+		$check( 'accepted' === $result, "and sent again with the email, it is accepted, not refused as a duplicate ({$result})" );
+
+		$_POST = [];
+		wp_delete_post( $form_id, true );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		// Deactivated here, where any request it makes is answered. run.sh then
+		// deletes its files, which runs none of its code.
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		deactivate_plugins( plugin_basename( WPFORMS_PLUGIN_FILE ) );
+		$check( ! is_plugin_active( plugin_basename( WPFORMS_PLUGIN_FILE ) ), 'WPForms is deactivated with its requests still answered (' . count( $requests ) . ' answered)' );
 		break;
 
 	/*

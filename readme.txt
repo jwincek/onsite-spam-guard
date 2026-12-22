@@ -8,11 +8,11 @@ Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Spam protection for comments, Contact Form 7, WooCommerce, Jetpack and WP Job Manager forms — no external services, API keys or CAPTCHAs.
+Spam protection for comments, Contact Form 7, WPForms, WooCommerce, Jetpack and WP Job Manager forms — no external services, API keys or CAPTCHAs.
 
 == Description ==
 
-Onsite Spam Guard blocks spam on the forms your visitors actually use — WordPress comments, Contact Form 7, WooCommerce product reviews, Jetpack contact forms and WP Job Manager job submissions, plus account registration and BuddyPress private messages if you want them — without sending anything to a third-party service, requiring an API key, or putting a CAPTCHA in front of your users.
+Onsite Spam Guard blocks spam on the forms your visitors actually use — WordPress comments, Contact Form 7, WPForms, WooCommerce product reviews, Jetpack contact forms and WP Job Manager job submissions, plus account registration and BuddyPress private messages if you want them — without sending anything to a third-party service, requiring an API key, or putting a CAPTCHA in front of your users.
 
 Protection is built from a pipeline of independent **guards**. Each guard is a small, focused check (a hidden honeypot field, a submit-speed gate, a keyword filter, and so on). Every enabled guard looks at every submission, and one objection is enough to block it; the log records every guard that objected, so you can see exactly why. Every guard can be toggled and tuned from a single settings page — for the whole site, or form by form — and every block can be logged for review.
 
@@ -49,6 +49,7 @@ Protection is built from a pipeline of independent **guards**. Each guard is a s
 * Jetpack contact form blocks (when Jetpack is active).
 * WP Job Manager job submissions (when WP Job Manager is active).
 * Contact Form 7 forms (when Contact Form 7 is active).
+* WPForms forms, Lite or paid (when WPForms is active).
 * BuddyPress private messages (when BuddyPress is active; off by default).
 * Account registration forms — WordPress, WooCommerce My Account and BuddyPress signup (off by default).
 
@@ -115,6 +116,14 @@ A blocked submission is marked as spam, so the visitor sees the message you conf
 
 Because Contact Form 7 lets you name fields whatever you like, nothing here matches on field names. It reads the *types* you built the form from: the message and text fields are screened for content — including the subject line, which spam often targets — and the email field is used as the sender's address. A field holding nothing but a web address is not counted as a link, whether you built it with a URL field or a plain text one, so asking visitors for their website cannot trip the link limit just by being filled in correctly. Links written *among* your visitor's words still count, which is what spam actually looks like.
 
+= Does this work with WPForms? =
+
+Yes. Every WPForms form is protected the moment the plugin is active, with WPForms Lite or a paid version, and a **WPForms forms** switch appears under Protection targets on the General tab. There is nothing to add to your forms.
+
+WPForms Lite already has a hidden honeypot field and a minimum time to submit. What its free version doesn't have is any check on what a message says or who sends it: its keyword filter is a paid feature, and its other options are outside services such as a CAPTCHA or Akismet. This plugin adds your own keyword and link rules, the checks for a link in a name, placeholder phone numbers and your own address, duplicate detection and an optional rate limit, all on your own server, plus a log of what was blocked and why, which WPForms Lite doesn't keep.
+
+A blocked submission shows an error above the form and isn't saved. It is checked before WPForms' CAPTCHA and Akismet checks, so a submission it refuses uses up neither. The message and text fields are screened, a website field is not counted as a link, and the name, email and phone fields are read as the sender's.
+
 = Does this work with WP Job Manager? =
 
 Yes. When WP Job Manager is active the frontend job submission form is protected automatically — including the "save as draft" path — and a **WP Job Manager job submissions** switch appears under Protection targets on the General tab. WP Job Manager's own answer to submission spam is Google reCAPTCHA; this gives you the same protection without the third-party service or the puzzle your posters have to solve.
@@ -159,7 +168,7 @@ While monitor mode is on for the whole site, a notice on every admin screen remi
 
 = Does it work with Akismet? =
 
-Yes, and it saves Akismet checks. Onsite Spam Guard checks comments, WooCommerce reviews, Contact Form 7 and Jetpack forms before Akismet does, so a submission it refuses never reaches Akismet: it uses up no Akismet check, and nothing about it is sent. Anything it lets through, including what it only monitors or logs, still goes to Akismet as before. A developer can have Akismet check every comment anyway with the `simple_spam_shield_skip_akismet` filter.
+Yes, and it saves Akismet checks. Onsite Spam Guard checks comments, WooCommerce reviews, Contact Form 7, WPForms and Jetpack forms before Akismet does, so a submission it refuses never reaches Akismet: it uses up no Akismet check, and nothing about it is sent. Anything it lets through, including what it only monitors or logs, still goes to Akismet as before. A developer can have Akismet check every comment anyway with the `simple_spam_shield_skip_akismet` filter.
 
 = Does it work with caching plugins? =
 
