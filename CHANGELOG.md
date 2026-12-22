@@ -25,7 +25,8 @@ The user-facing changelog shipped to WordPress.org lives in the
   Field types decide what each value is: text, paragraph and rich-text fields
   are the message, the first name and email fields are the sender, phone
   fields go to the placeholder-phone check, and website and choice fields are
-  left out. Per-form thresholds use the `wpforms` context.
+  left out, as is a text field holding nothing but a web address. Per-form
+  thresholds use the `wpforms` context.
 - **Fluent Forms** (#40): every Fluent Forms form is protected, and a
   **Fluent Forms forms** switch appears under Protection targets. Fluent
   Forms limits how often one address can submit, and its honeypot and token
@@ -43,8 +44,9 @@ The user-facing changelog shipped to WordPress.org lives in the
   types decide what each value is: text, paragraph and rich-text fields are
   the message, the first name and email fields are the sender, phone fields
   go to the placeholder-phone check, and website, password and choice fields
-  are left out. Per-form thresholds use the `fluent_forms` context. Fluent
-  Forms itself requires WordPress 6.5.
+  are left out, as is a text field holding nothing but a web address.
+  Per-form thresholds use the `fluent_forms` context. Fluent Forms itself
+  requires WordPress 6.5.
 - **Spam Guard → Test a Submission** (#59): paste a message, with a name,
   email, phone and IP address if you like, choose a form, and see which
   checks would object and what the form's settings would do with it: block
@@ -145,6 +147,12 @@ The user-facing changelog shipped to WordPress.org lives in the
   review setting.
 
 ### Internal
+- `Link_Limit::is_bare_url()` is the one test for a field holding nothing but
+  a web address. Contact Form 7's private copy is gone, and the WPForms and
+  Fluent Forms integrations use it too.
+- The WPForms integration finds WPForms' processor before checking, so a
+  copy of WPForms without one gets no check rather than a logged block it
+  can't enforce.
 - The honeypot's hiding rules are `!important`. WPForms' stylesheet resets
   everything inside its forms with a more specific selector, which put back
   the field's position, size and overflow: it stayed invisible but left a

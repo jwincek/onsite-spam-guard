@@ -240,6 +240,22 @@ final class WPFormsIntegrationTest extends TestCase {
 		$this->assertNotEmpty( $this->header_error(), 'a link in the message still counts' );
 	}
 
+	public function test_a_text_field_holding_only_a_web_address_does_not_count_against_the_link_limit(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_link_limit_enabled'] = true;
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_link_limit_max']     = 0;
+
+		// A "Website" field built from a single-line text field, as in Contact Form 7.
+		WPForms::check( $this->entry( [ 5 => 'https://jane.example/shop' ] ), $this->form_data() );
+		$this->assertNull( $this->header_error() );
+
+		WPForms::check( $this->entry( [ 5 => 'Visit https://spam.example now' ] ), $this->form_data() );
+		$this->assertNotEmpty( $this->header_error(), 'an address among words still counts' );
+
+		$this->process->errors = [];
+		WPForms::check( $this->entry( [ 6 => 'https://spam.example' ] ), $this->form_data() );
+		$this->assertNotEmpty( $this->header_error(), 'a paragraph field holding only an address still counts' );
+	}
+
 	public function test_a_placeholder_in_a_phone_field_is_refused_once_the_check_blocks(): void {
 		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_placeholder_phone_log_only'] = false;
 
@@ -266,6 +282,36 @@ final class WPFormsIntegrationTest extends TestCase {
 		WPForms::check( $this->entry(), $this->form_data() );
 
 		$this->assertSame( [], $this->process->errors );
+	}
+
+	public function test_without_wpforms_processor_nothing_is_checked_or_logged(): void {
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_log_blocked'] = true;
+		$_POST[ Honeypot::field_name() ]             = 'http://bot.example';
+		$GLOBALS['simple_spam_shield_test_wpforms'] = new Fake_WPForms( null );
+
+		WPForms::check( $this->entry(), $this->form_data() );
+
+		// A block it couldn't enforce would be logged for a submission WPForms saves.
+		$this->assertSame( [], $GLOBALS['simple_spam_shield_test_log_rows'] );
+	}
+
+	public function test_a_malformed_email_value_is_skipped_without_a_warning(): void {
+		$warnings = [];
+		set_error_handler(
+			static function ( int $level, string $message ) use ( &$warnings ): bool {
+				$warnings[] = $message;
+				return true;
+			}
+		);
+
+		try {
+			$data = WPForms::submission_data( $this->entry( [ 2 => [ 'primary' => [ 'x' ] ] ] ), $this->form_data() );
+		} finally {
+			restore_error_handler();
+		}
+
+		$this->assertSame( [], $warnings );
+		$this->assertSame( 'x', $data['email'], 'flattened as every other field is, never "Array"' );
 	}
 
 	// --- what the guards record waits for WPForms' own checks ---------------

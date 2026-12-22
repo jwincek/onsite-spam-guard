@@ -54,4 +54,21 @@ final class Link_Limit extends Abstract_Guard {
 
 		return true;
 	}
+
+	/**
+	 * Whether a value is one web address and nothing else.
+	 *
+	 * A single-line field holding only a URL is a website field, however the
+	 * form's author built it, and a genuine sender filling it in correctly
+	 * should not use up the link limit. Integrations leave such values out of
+	 * `content`. URLs among prose still count: that is what link-stuffing
+	 * looks like. The pattern is the one `check()` counts.
+	 *
+	 * @since 1.9.0
+	 *
+	 * @param string $value A posted field value.
+	 */
+	public static function is_bare_url( string $value ): bool {
+		return 1 === preg_match( '#^https?://[^\s<>"\']+$#i', trim( $value ) );
+	}
 }
