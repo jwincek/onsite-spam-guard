@@ -69,7 +69,7 @@ function simple_spam_shield_purge_logs(): void {
 	\Simple_Spam_Shield\Core\Database_Manager::purge_older_than( $days );
 	\Simple_Spam_Shield\Core\Database_Manager::trim_to_cap();
 }
-add_action( 'simple_spam_shield_purge_logs', 'simple_spam_shield_purge_logs' );
+add_action( \Simple_Spam_Shield\Core\Lifecycle::PURGE_HOOK, 'simple_spam_shield_purge_logs' );
 
 /**
  * Initialize the plugin on plugins_loaded.

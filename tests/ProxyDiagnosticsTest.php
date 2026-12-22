@@ -77,6 +77,11 @@ final class ProxyDiagnosticsTest extends TestCase {
 
 		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_rate_limit_log_only'] = true;
 		$this->assertFalse( Proxy_Diagnostics::snapshot()['rate_limited'], 'on, but only logging' );
+
+		// Rate_Limit treats a maximum of 0 as no limit.
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_rate_limit_log_only'] = false;
+		$GLOBALS['simple_spam_shield_test_options']['simple_spam_shield_rate_limit_max']      = 0;
+		$this->assertFalse( Proxy_Diagnostics::snapshot()['rate_limited'], 'on, but with a maximum of 0' );
 	}
 
 	public function test_on_with_no_forwarded_header_and_an_allowlist_is_critical(): void {

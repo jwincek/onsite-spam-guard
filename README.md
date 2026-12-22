@@ -118,6 +118,15 @@ has run at priority 0. Before 1.9.0 every review was checked as a comment,
 under the comment settings, and with comment protection off reviews were not
 checked at all.
 
+Updating from an earlier version keeps what reviews had. On a site that
+protected comments, `Lifecycle::seed_defaults()` switches **WooCommerce
+product reviews** on if it was off and copies each comment override (monitor
+mode and the thresholds in `Contexts::THRESHOLDS`) that reviews lack to
+`<option>__woo_review`; a review override already set is kept. It runs once,
+for a site last set up before 1.9.0 (no `simple_spam_shield_defaults_seeded`,
+or an older version in it), and before any default is added, so a fresh
+install is left alone.
+
 ### Jetpack forms
 
 Jetpack runs its own submission pipeline. Current Jetpack submits the form by
@@ -434,7 +443,14 @@ and allowlisted senders, still goes to Akismet.
 - **Contact Form 7 and Jetpack forms** are checked at priority 5. Every check
   after it, Akismet's included, returns early for a submission already marked
   spam: Contact Form 7's Stripe (6), reCAPTCHA and Turnstile (9), Akismet and
-  disallowed list (10), and Jetpack's blocklist and Akismet (10).
+  disallowed list (10), and Jetpack's blocklist and Akismet (10). Because a
+  submission passes here before those checks, what the guards record about it
+  is held: `Guard_Runner::run( $data, $context, true )` defers the commit,
+  and a callback at `PHP_INT_MAX` on the same filter commits it if the final
+  verdict is not spam and discards it otherwise (a Jetpack discard is a
+  `WP_Error`, which counts as refused). Otherwise a visitor refused by an
+  expired CAPTCHA token would be refused again, as a duplicate, on sending
+  the same message.
 - **Comments and WooCommerce reviews** are checked at priority 0. Akismet
   checks every comment on `preprocess_comment` at priority 1, whatever an
   earlier check decided, so when this plugin sends a comment to the spam queue
@@ -554,7 +570,10 @@ at activation.
   had saved settings on ran the keyword check with no keywords. A setting a
   site already has, even an empty one, is never overwritten.
 - **A deleted site:** WordPress drops only the tables it knows about, so the
-  log table is added through `wpmu_drop_tables`.
+  log table is added through `wpmu_drop_tables`. That callback is registered
+  only where the plugin is loaded, and site deletion runs in network admin, so
+  a plugin activated on a single subsite rather than network-activated leaves
+  that subsite's table behind; drop it by hand if needed.
 - **Network deactivation:** every site's purge is unscheduled and its cached
   summary dropped. A large network (`wp_is_large_network()`) is spared that
   loop: an event left behind finds nothing listening, and uninstall clears it.

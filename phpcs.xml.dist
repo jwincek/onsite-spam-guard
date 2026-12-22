@@ -53,6 +53,20 @@
 		<exclude name="WordPress.DB.DirectDatabaseQuery"/>
 	</rule>
 
+	<!--
+		Test a Submission hands the checks a name and message as a visitor
+		sent them, as every form does; kses or sanitize_textarea_field()
+		would remove tag-shaped text the checks look for. Removing invalid
+		UTF-8 is all it may do, and the values are escaped on output.
+	-->
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<properties>
+			<property name="customSanitizingFunctions" type="array">
+				<element value="wp_check_invalid_utf8"/>
+			</property>
+		</properties>
+	</rule>
+
 	<config name="minimum_wp_version" value="6.2"/>
 	<config name="testVersion" value="8.2-"/>
 </ruleset>

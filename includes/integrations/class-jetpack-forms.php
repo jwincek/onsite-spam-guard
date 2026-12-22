@@ -75,6 +75,12 @@ final class Jetpack_Forms {
 		// Fallback: hook into the grunion (Jetpack forms module) processing.
 		add_filter( 'grunion_contact_form_is_spam', [ __CLASS__, 'check_form' ], 5, 2 );
 
+		// Checking first means a submission passes here before Jetpack's own
+		// checks have run, so what the guards record about it is held until
+		// the end of the filter.
+		add_filter( 'jetpack_contact_form_is_spam', [ __CLASS__, 'settle' ], PHP_INT_MAX );
+		add_filter( 'grunion_contact_form_is_spam', [ __CLASS__, 'settle' ], PHP_INT_MAX );
+
 		// Jetpack saves the response after the spam filter has run; store the
 		// verdict on it then.
 		add_action( 'grunion_after_feedback_post_inserted', [ __CLASS__, 'record_verdict' ], 10, 1 );
@@ -131,11 +137,30 @@ final class Jetpack_Forms {
 
 		$data = self::normalize( $form_data );
 
-		$result        = Guard_Runner::run( $data, self::CONTEXT );
+		$result        = Guard_Runner::run( $data, self::CONTEXT, true );
 		self::$pending = Guard_Runner::last_result();
 
 		if ( is_wp_error( $result ) ) {
 			return true; // Mark as spam.
+		}
+
+		return $is_spam;
+	}
+
+	/**
+	 * Commit what the guards held back, once Jetpack's own checks have run:
+	 * only if none of them marked the submission spam or discarded it
+	 * (Akismet's discard is a WP_Error).
+	 *
+	 * @param mixed $is_spam Jetpack's final verdict.
+	 * @return mixed The verdict, unchanged.
+	 */
+	public static function settle( mixed $is_spam ): mixed {
+		// A WP_Error is truthy, so a discard counts as refused.
+		if ( $is_spam ) {
+			Guard_Runner::discard_deferred();
+		} else {
+			Guard_Runner::commit_deferred();
 		}
 
 		return $is_spam;

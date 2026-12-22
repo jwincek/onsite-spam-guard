@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-21T23:58:23+00:00\n"
+"POT-Creation-Date: 2026-12-22T01:33:23+00:00\n"
 "Project-Id-Version: Onsite Spam Guard 1.8.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/onsite-spam-guard\n"
 "X-Domain: onsite-spam-guard\n"
@@ -64,7 +64,7 @@ msgid "Delete"
 msgstr ""
 
 #: admin/class-spam-logs-list-table.php:110
-#: includes/core/class-submission-test.php:362
+#: includes/core/class-submission-test.php:385
 msgid "Test"
 msgstr ""
 
@@ -242,7 +242,7 @@ msgid "Jetpack contact form blocks"
 msgstr ""
 
 #: includes/core/class-admin.php:261
-#: includes/integrations/class-contact-form-7.php:78
+#: includes/integrations/class-contact-form-7.php:83
 msgid "Contact Form 7 forms"
 msgstr ""
 
@@ -450,9 +450,9 @@ msgid "View spam logs →"
 msgstr ""
 
 #: includes/core/class-admin.php:664
-#: includes/core/class-submission-test.php:249
 #: includes/core/class-submission-test.php:250
-#: includes/core/class-submission-test.php:328
+#: includes/core/class-submission-test.php:251
+#: includes/core/class-submission-test.php:345
 msgid "Test a Submission"
 msgstr ""
 
@@ -678,7 +678,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: guard slug, 2: class name, 3: interface name.
-#: includes/core/class-guard-runner.php:72
+#: includes/core/class-guard-runner.php:80
 #, php-format
 msgid "Guard \"%1$s\" was skipped: %2$s does not implement %3$s."
 msgstr ""
@@ -733,215 +733,219 @@ msgstr[1] ""
 msgid "Enforce this form"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:69
+#: includes/core/class-proxy-diagnostics.php:72
 msgid "Visitor addresses come from the direct connection"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:70
+#: includes/core/class-proxy-diagnostics.php:73
 msgid "Trust proxy headers is off, and this request arrived with no forwarded header, so the site does not appear to be behind a proxy. That is the safe configuration for a site reached directly."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:80
+#: includes/core/class-proxy-diagnostics.php:83
 msgid "Every visitor may share one rate limit: this site may be behind a proxy that Onsite Spam Guard is not using"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:81
+#: includes/core/class-proxy-diagnostics.php:84
 msgid "This request arrived with a forwarded header, which usually means a proxy or load balancer sits in front of the site. With Trust proxy headers off, every visitor appears to come from the proxy, and the rate limit is on, so all visitors draw on one allowance: a single busy window can refuse everyone's submissions to the protected forms until it passes. If the proxy is yours and the server accepts traffic only through it, turn Trust proxy headers on. Otherwise, turn the rate limit off."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:87
+#: includes/core/class-proxy-diagnostics.php:90
 msgid "This site may be behind a proxy that Onsite Spam Guard is not using"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:88
+#: includes/core/class-proxy-diagnostics.php:91
 msgid "This request arrived with a forwarded header, which usually means a proxy or load balancer sits in front of the site. With Trust proxy headers off, every visitor appears to come from the proxy, so rate limits and duplicate detection treat them all as one sender. If the proxy is yours and the server accepts traffic only through it, turn Trust proxy headers on."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:98
+#: includes/core/class-proxy-diagnostics.php:101
 msgid "Trust proxy headers is on, but this request did not come through a proxy"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:99
+#: includes/core/class-proxy-diagnostics.php:102
 msgid "This request reached the server with no forwarded header. Either the site is not behind a proxy, or the server can be reached around it. In both cases a visitor can supply their own address, which the plugin would believe. Turn Trust proxy headers off unless every request passes through your proxy, and if it should, restrict the server to accept traffic only from the proxy."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:106
+#: includes/core/class-proxy-diagnostics.php:109
 msgid "The forwarded header is shorter than the configured number of proxies"
 msgstr ""
 
 #. translators: 1: number of entries in the forwarded header, 2: configured number of trusted proxies.
-#: includes/core/class-proxy-diagnostics.php:109
+#: includes/core/class-proxy-diagnostics.php:112
 #, php-format
 msgid "The forwarded header has %1$d entries, but the site is configured for %2$d trusted proxies, so the plugin falls back to the direct connection address. Check the simple_spam_shield_trusted_proxy_hops filter."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:116
+#: includes/core/class-proxy-diagnostics.php:119
 msgid "Trust proxy headers is on and this request came through a proxy. The visitor address is read from the entry your proxy added, which a visitor cannot forge — provided the server accepts traffic only through that proxy."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:121
+#: includes/core/class-proxy-diagnostics.php:124
 msgid "This request passed through more than one address. If the site sits behind two proxies — Cloudflare in front of a load balancer, for example — the address in use is the outer proxy, not the visitor; a developer can correct that with the simple_spam_shield_trusted_proxy_hops filter."
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:126
+#: includes/core/class-proxy-diagnostics.php:129
 msgid "Visitor addresses are read from your proxy"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:143
+#: includes/core/class-proxy-diagnostics.php:146
 msgid "Security"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:150
+#: includes/core/class-proxy-diagnostics.php:153
 msgid "Review the Allowlist settings"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:170
+#: includes/core/class-proxy-diagnostics.php:173
 msgid "Onsite Spam Guard proxy configuration"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:190
+#: includes/core/class-proxy-diagnostics.php:193
 msgid "Connecting address"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:190
+#: includes/core/class-proxy-diagnostics.php:193
 msgid "(none)"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:191
+#: includes/core/class-proxy-diagnostics.php:194
 msgid "Forwarded header"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:191
+#: includes/core/class-proxy-diagnostics.php:194
 msgid "(not present)"
 msgstr ""
 
-#: includes/core/class-proxy-diagnostics.php:192
+#: includes/core/class-proxy-diagnostics.php:195
 msgid "Address used for this request"
 msgstr ""
 
-#: includes/core/class-submission-test.php:186
+#: includes/core/class-submission-test.php:187
 msgid "It judges how a browser filled in the form, which pasted text cannot reproduce. It still checks every real submission."
 msgstr ""
 
-#: includes/core/class-submission-test.php:190
+#: includes/core/class-submission-test.php:191
 msgid "It counts how often one sender submits, and a test would use up your own allowance."
 msgstr ""
 
-#: includes/core/class-submission-test.php:194
+#: includes/core/class-submission-test.php:195
 msgid "It compares a submission with what the same sender sent recently, which pasted text cannot stand in for."
 msgstr ""
 
-#: includes/core/class-submission-test.php:197
+#: includes/core/class-submission-test.php:198
 msgid "It was added by another plugin, and a test cannot tell whether running it would record anything."
 msgstr ""
 
-#: includes/core/class-submission-test.php:329
+#: includes/core/class-submission-test.php:346
 msgid "Enter a message as a visitor would send it, choose the form, and see which checks would object and why. Nothing is blocked, logged or counted."
 msgstr ""
 
-#: includes/core/class-submission-test.php:332
-msgid "Filled in from a Spam Logs entry. The log keeps the first 500 characters of a message and not the sender's name or email, so add those if the original had them; the result can differ from the original's."
-msgstr ""
-
-#: includes/core/class-submission-test.php:345
-msgid "Form"
-msgstr ""
-
 #: includes/core/class-submission-test.php:349
-msgid "Its own settings on the Per-form tab, such as its link limit, apply."
-msgstr ""
-
-#: includes/core/class-submission-test.php:351
-msgid "Name"
+msgid "Filled in from a Spam Logs entry. The log keeps the first 500 characters of a message, with HTML it doesn't allow removed, and not the sender's name or email, so add those if the original had them; the result can differ from the original's."
 msgstr ""
 
 #: includes/core/class-submission-test.php:352
+msgid "The log keeps shortened IP addresses or none, so the IP address is left blank."
+msgstr ""
+
+#: includes/core/class-submission-test.php:368
+msgid "Form"
+msgstr ""
+
+#: includes/core/class-submission-test.php:372
+msgid "Its own settings on the Per-form tab, such as its link limit, apply."
+msgstr ""
+
+#: includes/core/class-submission-test.php:374
+msgid "Name"
+msgstr ""
+
+#: includes/core/class-submission-test.php:375
 msgid "Email"
 msgstr ""
 
-#: includes/core/class-submission-test.php:353
+#: includes/core/class-submission-test.php:376
 msgid "Phone"
 msgstr ""
 
-#: includes/core/class-submission-test.php:353
+#: includes/core/class-submission-test.php:376
 msgid "Only some forms have a phone field. Without one, the message is searched for phone numbers."
 msgstr ""
 
-#: includes/core/class-submission-test.php:355
+#: includes/core/class-submission-test.php:378
 msgid "Message"
 msgstr ""
 
-#: includes/core/class-submission-test.php:359
+#: includes/core/class-submission-test.php:382
 msgid "IP address"
 msgstr ""
 
-#: includes/core/class-submission-test.php:359
+#: includes/core/class-submission-test.php:382
 msgid "Optional. Checked against the allowlist and WordPress's Disallowed Comment Keys, as the visitor's address would be."
 msgstr ""
 
-#: includes/core/class-submission-test.php:359
+#: includes/core/class-submission-test.php:382
 msgid "This is not a valid IP address."
 msgstr ""
 
-#: includes/core/class-submission-test.php:410
+#: includes/core/class-submission-test.php:433
 msgid "Protection is switched off on the General tab, so nothing would be checked. This is what the checks would say if it were on."
 msgstr ""
 
-#: includes/core/class-submission-test.php:414
+#: includes/core/class-submission-test.php:437
 msgid "This sender is on the allowlist, so a real submission would skip every check. This is what the checks would say otherwise."
 msgstr ""
 
 #. translators: 1: name of the check that decides, 2: form name.
-#: includes/core/class-submission-test.php:419
+#: includes/core/class-submission-test.php:442
 #, php-format
 msgid "Would be blocked by %1$s on %2$s."
 msgstr ""
 
 #. translators: 1: name of the check that decides, 2: form name.
-#: includes/core/class-submission-test.php:424
+#: includes/core/class-submission-test.php:447
 #, php-format
 msgid "%1$s would object, but %2$s is in monitor mode, so it would be let through and logged as \"Would have blocked\"."
 msgstr ""
 
 #. translators: %s: names of the checks set to Log only that would object.
-#: includes/core/class-submission-test.php:429
+#: includes/core/class-submission-test.php:452
 #, php-format
 msgid "Only checks set to \"Log only\" would object (%s), so it would be let through and logged as \"Logged only\"."
 msgstr ""
 
-#: includes/core/class-submission-test.php:433
+#: includes/core/class-submission-test.php:456
 msgid "None of the checks that can be tested would object. The checks marked \"Not tested\" still apply to a real submission."
 msgstr ""
 
-#: includes/core/class-submission-test.php:439
+#: includes/core/class-submission-test.php:462
 msgid "Would block"
 msgstr ""
 
-#: includes/core/class-submission-test.php:440
+#: includes/core/class-submission-test.php:463
 msgid "Would object (Log only)"
 msgstr ""
 
-#: includes/core/class-submission-test.php:441
+#: includes/core/class-submission-test.php:464
 msgid "Passes"
 msgstr ""
 
-#: includes/core/class-submission-test.php:442
+#: includes/core/class-submission-test.php:465
 msgid "Off"
 msgstr ""
 
-#: includes/core/class-submission-test.php:443
+#: includes/core/class-submission-test.php:466
 msgid "Not tested"
 msgstr ""
 
-#: includes/core/class-submission-test.php:453
+#: includes/core/class-submission-test.php:476
 msgid "Check"
 msgstr ""
 
-#: includes/core/class-submission-test.php:454
+#: includes/core/class-submission-test.php:477
 msgid "Result"
 msgstr ""
 
-#: includes/core/class-submission-test.php:455
+#: includes/core/class-submission-test.php:478
 msgid "Why"
 msgstr ""
 

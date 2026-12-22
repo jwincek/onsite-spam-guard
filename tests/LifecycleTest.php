@@ -88,6 +88,98 @@ final class LifecycleTest extends TestCase {
 		$this->assertSame( 'full', get_option( 'simple_spam_shield_log_ip' ), 'again after an update' );
 	}
 
+	// --- reviews, checked as comments before 1.9.0 ---------------------------
+
+	/**
+	 * A site set up by a release before 1.9.0, which recorded no version.
+	 * A switched-off setting is stored as '', as WordPress stores false.
+	 */
+	private function before_1_9( array $options ): void {
+		$GLOBALS['simple_spam_shield_test_options'] = $options + [
+			'simple_spam_shield_protect_comments' => true,
+		];
+	}
+
+	public function test_reviews_keep_the_protection_they_had_as_comments(): void {
+		$this->before_1_9( [ 'simple_spam_shield_protect_woo_reviews' => '' ] );
+
+		Lifecycle::maybe_seed_defaults();
+
+		$this->assertTrue( (bool) get_option( 'simple_spam_shield_protect_woo_reviews' ) );
+	}
+
+	public function test_comment_overrides_the_reviews_lack_are_copied_to_them(): void {
+		$this->before_1_9(
+			[
+				'simple_spam_shield_link_limit_max__comment'      => '7',
+				'simple_spam_shield_monitor_mode__comment'        => 'monitor',
+				'simple_spam_shield_rate_limit_max__comment'      => '5',
+				'simple_spam_shield_rate_limit_max__woo_review'   => '20',
+				'simple_spam_shield_time_gate_seconds__comment'   => '',
+				'simple_spam_shield_time_gate_seconds__woo_review' => '',
+			]
+		);
+
+		Lifecycle::maybe_seed_defaults();
+
+		$this->assertSame( '7', get_option( 'simple_spam_shield_link_limit_max__woo_review' ) );
+		$this->assertSame( 'monitor', get_option( 'simple_spam_shield_monitor_mode__woo_review' ) );
+		$this->assertSame( '20', get_option( 'simple_spam_shield_rate_limit_max__woo_review' ), 'a review override the owner set is kept' );
+		$this->assertSame( '', get_option( 'simple_spam_shield_time_gate_seconds__woo_review' ), 'an empty comment override is not copied' );
+	}
+
+	public function test_without_comment_protection_reviews_follow_their_own_setting(): void {
+		// Reviews were unchecked before 1.9.0 on this site.
+		$this->before_1_9(
+			[
+				'simple_spam_shield_protect_comments'        => '',
+				'simple_spam_shield_protect_woo_reviews'     => '',
+				'simple_spam_shield_link_limit_max__comment' => '7',
+			]
+		);
+
+		Lifecycle::maybe_seed_defaults();
+
+		$this->assertFalse( (bool) get_option( 'simple_spam_shield_protect_woo_reviews' ) );
+		$this->assertFalse( get_option( 'simple_spam_shield_link_limit_max__woo_review' ) );
+	}
+
+	public function test_reviews_switched_off_on_1_9_or_later_stay_off(): void {
+		$this->before_1_9(
+			[
+				Lifecycle::SEEDED_KEY                        => '1.9.0',
+				'simple_spam_shield_protect_woo_reviews'     => '',
+				'simple_spam_shield_link_limit_max__comment' => '7',
+			]
+		);
+
+		Lifecycle::seed_defaults();
+
+		$this->assertFalse( (bool) get_option( 'simple_spam_shield_protect_woo_reviews' ) );
+		$this->assertFalse( get_option( 'simple_spam_shield_link_limit_max__woo_review' ) );
+	}
+
+	public function test_a_site_last_set_up_before_1_9_is_migrated(): void {
+		$this->before_1_9(
+			[
+				Lifecycle::SEEDED_KEY                    => '1.8.0',
+				'simple_spam_shield_protect_woo_reviews' => '',
+			]
+		);
+
+		Lifecycle::seed_defaults();
+
+		$this->assertTrue( (bool) get_option( 'simple_spam_shield_protect_woo_reviews' ) );
+	}
+
+	public function test_a_fresh_install_is_not_migrated(): void {
+		// What activation runs first, on a site with no settings yet.
+		Lifecycle::seed_defaults();
+
+		$this->assertSame( $this->defaults()['simple_spam_shield_protect_woo_reviews'], get_option( 'simple_spam_shield_protect_woo_reviews' ) );
+		$this->assertFalse( get_option( 'simple_spam_shield_monitor_mode__woo_review' ) );
+	}
+
 	public function test_init_seeds_and_registers_the_table_drop(): void {
 		Lifecycle::init();
 

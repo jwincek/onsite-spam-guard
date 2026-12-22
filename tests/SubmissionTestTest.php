@@ -51,6 +51,7 @@ final class SubmissionTestTest extends TestCase {
 
 	protected function tearDown(): void {
 		unset( $_SERVER['HTTP_USER_AGENT'] );
+		$GLOBALS['simple_spam_shield_test_user_id'] = 0;
 		$GLOBALS['simple_spam_shield_test_filters'] = [];
 		Guard_Runner::init();
 	}
