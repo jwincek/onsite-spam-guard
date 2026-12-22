@@ -103,6 +103,12 @@ final class Spam_Logs_List_Table extends \WP_List_Table {
 		);
 
 		$actions = [
+			// Which checks would object to it now, and why (#59).
+			'test'   => sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( \Simple_Spam_Shield\Core\Submission_Test::entry_url( (int) $item->id ) ),
+				esc_html__( 'Test', 'onsite-spam-guard' )
+			),
 			'delete' => sprintf(
 				'<a href="%s" class="submitdelete">%s</a>',
 				esc_url( $delete_url ),

@@ -11,6 +11,23 @@ The user-facing changelog shipped to WordPress.org lives in the
 ## [Unreleased]
 
 ### Added
+- **Spam Guard → Test a Submission** (#59): paste a message, with a name,
+  email, phone and IP address if you like, choose a form, and see which
+  checks would object and what the form's settings would do with it: block
+  it, let monitor mode through, only log it, or pass it. Nothing is blocked,
+  logged, counted or remembered. The checks that judge the text are run, with
+  the form's own thresholds: blocked keywords, the link limit, a link in the
+  name, the site's own domain as sender, a placeholder phone number and the
+  site's domain in the message. The rest are listed as not tested, each with
+  the reason: the honeypot, time gate, signature and behavioral checks judge
+  how a browser filled in the form; the rate limit would spend the sender's
+  allowance; duplicate detection compares against what the same sender sent
+  recently; another plugin's check might record something. Input is judged
+  as an anonymous visitor's, from the IP address entered, so the own-domain
+  check doesn't exempt you and the allowlist sees the visitor's address, not
+  yours. Each Spam Logs entry has a **Test** link that opens the page filled
+  in from it (the log keeps the first 500 characters and no name or email,
+  and the page says so), and the Spam Logs header links to the page.
 - The dashboard's **At a Glance** box shows how many submissions were blocked
   as spam this week, linked to the Spam Logs filtered to them (#60). When
   monitor mode let anything through, a second line says how many, linked to
@@ -76,6 +93,13 @@ The user-facing changelog shipped to WordPress.org lives in the
   protection off are, as the setting says, not checked.
 
 ### Internal
+- `Guard_Runner::guards()` returns the registered guards, and
+  `Guard_Runner::is_allowlisted()` is public, for `Core\Submission_Test`.
+  `Database_Manager::get_entry()` reads one log row.
+- The unit-test stubs add `wp_create_nonce()` and `wp_set_current_user()`.
+- The smoke test's admin stage runs a test on the page and checks it logged
+  nothing and stored no transient, then opens it from a log entry's Test link
+  and checks the message, form and IP address are filled in.
 - The unit-test stubs record each filter's priority and add `has_filter()` and
   `remove_filter()`.
 - A smoke stage installs the real Akismet, answers its requests locally, and

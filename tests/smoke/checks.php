@@ -21,6 +21,7 @@ use Simple_Spam_Shield\Core\Guard_Runner;
 use Simple_Spam_Shield\Core\Monitor_Review;
 use Simple_Spam_Shield\Core\Proxy_Diagnostics;
 use Simple_Spam_Shield\Core\Request;
+use Simple_Spam_Shield\Core\Submission_Test;
 use Simple_Spam_Shield\Guards\Honeypot;
 use Simple_Spam_Shield\Integrations\Comments;
 use Simple_Spam_Shield\Integrations\Jetpack_Forms;
@@ -169,6 +170,57 @@ switch ( $mode ) {
 		Admin::render_logs_page();
 		$logs = (string) ob_get_clean();
 		$check( str_contains( $logs, 'wp-list-table' ), 'the spam log page renders its table' );
+
+		// Test a Submission (#59): a verdict, with nothing logged or recorded.
+		global $wpdb;
+		$check( '' !== (string) menu_page_url( Submission_Test::PAGE, false ), 'the Test a Submission page is registered' );
+		$count_rows = static fn(): int => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$log_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows_were  = $count_rows();
+		$stored     = static fn(): int => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_simple\\_spam\\_shield\\_%'" );
+		$transients = $stored();
+		$open_page( Submission_Test::PAGE );
+		$_POST    = [
+			'simple_spam_shield_test' => 'Test',
+			'_wpnonce'                => wp_create_nonce( 'simple_spam_shield_test_submission' ),
+			'context'                 => 'comment',
+			'author'                  => 'Smoke Test',
+			'email'                   => 'smoke@example.com',
+			'phone'                   => '',
+			'content'                 => 'Cheap viagra, today only.',
+			'ip'                      => '',
+		];
+		$_REQUEST = $_POST;
+		ob_start();
+		Submission_Test::render_page();
+		$tested   = (string) ob_get_clean();
+		$_POST    = [];
+		$_REQUEST = [];
+		$check( str_contains( $tested, 'Would be blocked by Blocked keywords on WordPress comments.' ) && str_contains( $tested, 'simple-spam-shield-test-untested' ), 'Test a Submission says which check would block a message, and which checks it cannot test' );
+		$check( $rows_were === $count_rows() && $transients === $stored(), 'and logs and records nothing' );
+
+		$entry = Database_Manager::insert(
+			[
+				'guard'          => 'keyword_block',
+				'guards_matched' => 'keyword_block',
+				'context'        => 'jetpack_form',
+				'reason'         => 'Submission rejected — contains blocked content.',
+				'content'        => 'Smoke: a logged message about poker',
+				'ip_address'     => '192.0.2.10',
+			]
+		);
+		$open_page( 'onsite-spam-guard-spam-logs' );
+		ob_start();
+		Admin::render_logs_page();
+		$logs = (string) ob_get_clean();
+		$check( str_contains( $logs, 'page=' . Submission_Test::PAGE . '&#038;entry=' . (int) $entry ), "each log entry links to a test of it" );
+		wp_parse_str( (string) wp_parse_url( Submission_Test::entry_url( (int) $entry ), PHP_URL_QUERY ), $_GET );
+		$open_page( Submission_Test::PAGE );
+		ob_start();
+		Submission_Test::render_page();
+		$prefilled = (string) ob_get_clean();
+		$_GET      = [];
+		$check( str_contains( $prefilled, 'Smoke: a logged message about poker</textarea>' ) && 1 === preg_match( '/<option value="jetpack_form"\s+selected/', $prefilled ) && str_contains( $prefilled, 'value="192.0.2.10"' ), 'which opens the test filled in from the entry' );
+		$wpdb->delete( $log_table, [ 'id' => (int) $entry ] );
 
 		$tests  = apply_filters( 'site_status_tests', [ 'direct' => [], 'async' => [] ] );
 		$health = isset( $tests['direct']['onsite_spam_guard_trusted_proxy'] )

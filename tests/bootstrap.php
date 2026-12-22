@@ -293,6 +293,17 @@ if ( ! function_exists( 'wpautop' ) ) {
 		return '<p>' . $text . '</p>';
 	}
 }
+if ( ! function_exists( 'wp_create_nonce' ) ) {
+	function wp_create_nonce( $action = -1 ) {
+		return 'nonce-' . $action;
+	}
+}
+if ( ! function_exists( 'wp_set_current_user' ) ) {
+	function wp_set_current_user( $id, $name = '' ) {
+		$GLOBALS['simple_spam_shield_test_user_id'] = (int) $id;
+		return null;
+	}
+}
 if ( ! function_exists( 'is_user_logged_in' ) ) {
 	function is_user_logged_in() {
 		return get_current_user_id() > 0;

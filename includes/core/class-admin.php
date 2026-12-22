@@ -220,6 +220,8 @@ final class Admin {
 			[ __CLASS__, 'render_logs_page' ]
 		);
 
+		Submission_Test::add_menu();
+
 		// Actions that redirect must run before any output. The render
 		// callback runs after wp-admin/admin-header.php has already printed
 		// the admin chrome, so a redirect from there is sent too late.
@@ -659,6 +661,7 @@ final class Admin {
 
 		echo '<div class="wrap">';
 		echo '<h1 class="wp-heading-inline">' . esc_html__( 'Spam Logs', 'onsite-spam-guard' ) . '</h1>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . Submission_Test::PAGE ) ) . '" class="page-title-action">' . esc_html__( 'Test a Submission', 'onsite-spam-guard' ) . '</a>';
 
 		// Show success notices. `cleared` only chooses whether to display a
 		// confirmation after handle_logs_actions() redirects; it changes nothing,
