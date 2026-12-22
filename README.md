@@ -1,6 +1,6 @@
 # Onsite Spam Guard
 
-Config-driven spam prevention for WordPress comments, Contact Form 7, WPForms, WooCommerce product reviews, Jetpack contact forms and WP Job Manager submissions, with optional protection for account registration and BuddyPress private messages — no external services, no API keys, no CAPTCHA.
+Config-driven spam prevention for WordPress comments, Contact Form 7, WPForms, Fluent Forms, WooCommerce product reviews, Jetpack contact forms and WP Job Manager submissions, with optional protection for account registration and BuddyPress private messages — no external services, no API keys, no CAPTCHA.
 
 ## Architecture
 
@@ -28,6 +28,7 @@ uninstall.php            → Clean deletion of all plugin data
 - Optional: WooCommerce (for review and account-registration protection)
 - Optional: Jetpack (for contact form protection)
 - Optional: Contact Form 7, WPForms, WP Job Manager, BuddyPress (for their forms and messages)
+- Optional: Fluent Forms, which itself requires WordPress 6.5+ (for its forms)
 - Optional: WordPress 6.9+ (for the read-only abilities)
 
 ## Installation
@@ -89,7 +90,7 @@ says whether a guard is on trial.
 
 Every protected form carries three hidden fields: a honeypot, an HMAC-signed `<issued_at>.<signature>` token minted server-side (`includes/core/class-token.php`), and a behavioral-data field. The time gate reads the token's signed issue time and the signature guard verifies it.
 
-**The fields are rendered on the server**, inside the form's HTML, wherever the form's own plugin offers a hook: comment forms and WooCommerce review forms (classic and block) through `comment_form`, Jetpack forms through `jetpack_contact_form_html`, Contact Form 7, WPForms through `wpforms_display_submit_before`, the WP Job Manager submission form, and the registration forms. Because the honeypot is in the HTML, a bot that fills every field trips it whether or not it runs JavaScript. And the forms keep their protection under a strict Content Security Policy, which blocks the inline script WordPress prints for `guard.js`'s settings.
+**The fields are rendered on the server**, inside the form's HTML, wherever the form's own plugin offers a hook: comment forms and WooCommerce review forms (classic and block) through `comment_form`, Jetpack forms through `jetpack_contact_form_html`, Contact Form 7, WPForms through `wpforms_display_submit_before`, Fluent Forms through `fluentform/form_element_start`, the WP Job Manager submission form, and the registration forms. Because the honeypot is in the HTML, a bot that fills every field trips it whether or not it runs JavaScript. And the forms keep their protection under a strict Content Security Policy, which blocks the inline script WordPress prints for `guard.js`'s settings.
 
 `guard.js` then finds the forms — by the honeypot, or by CSS selectors registered through the `simple_spam_shield_form_selectors` filter — and adds what can only come from the browser: behavioral data (mouse movement count, click count, time on page), serialized into the hidden field at submit time. For a form with no server-side hook, such as one another plugin registers only by selector, it also adds the fields themselves; that path needs JavaScript and the inline settings. A `MutationObserver` (debounced) catches forms loaded later, such as AJAX-loaded WooCommerce reviews.
 
@@ -301,6 +302,55 @@ own rule and put back its position, size and overflow. The field stayed
 invisible but took up space above the submit button, so the honeypot's
 hiding rules are `!important`.
 
+### Fluent Forms
+
+Every Fluent Forms form is protected when Fluent Forms is active, and the form
+type registers a `fluent_forms` context for per-form thresholds. Fluent Forms
+limits how often one address can submit (five saved entries in 30 seconds), and
+offers a honeypot and a token that proves the form was loaded, both off until a
+site turns them on. Its content-aware options are outside services (CAPTCHAs,
+Akismet, CleanTalk). This adds the plugin's checks, plus the log, monitor mode,
+Log only and Test a Submission.
+
+- **Fields:** rendered on `fluentform/form_element_start`, inside the form,
+  where Fluent Forms renders its own honeypot and token. Fluent Forms posts the
+  whole form as one URL-encoded `data` value, so the fields arrive inside it
+  rather than as top-level `$_POST` keys. It also drops every key that isn't
+  one of the form's fields from the data it hands to hooks, so the integration
+  reads them by parsing `data` itself. `form.frm-fluent-form` is registered as
+  a selector, so `guard.js` finds the form either way.
+- **Check:** on `fluentform/before_form_validation`, which runs before Fluent
+  Forms' own rate limit, CAPTCHA verification, field validation, Akismet and
+  CleanTalk. A refusal is thrown as Fluent Forms' own `ValidationException`
+  with the form-level `restricted` key its own refusals use, so Fluent Forms
+  answers it, shows it below the submit button, and none of those run. The
+  refused submission isn't saved as an entry; the log has it. If the exception
+  class is ever missing, the same answer is sent with `wp_send_json()`.
+- **Commit:** Fluent Forms' own checks run after this one, so what the guards
+  record is held (`Guard_Runner::run( $data, 'fluent_forms', true )`). It is
+  settled on `fluentform/before_insert_submission` at `PHP_INT_MAX`, after
+  Fluent Forms' honeypot and token checks: committed, or discarded when Akismet
+  or CleanTalk marked the submission as spam. A submission Fluent Forms
+  refused, for a missing required field or an expired CAPTCHA, can be sent
+  again without being refused as a duplicate.
+
+Field types decide what each value is, never field names, which are the form
+author's to choose:
+
+| Guard input | Field types |
+| --- | --- |
+| `content` | `input_text`, `textarea`, `rich_text_input` |
+| `author` | first `input_name` (its parts joined) |
+| `email` | first `input_email` |
+| `phone` | every `phone`, one per line — read by the placeholder-phone guard, not screened as content |
+
+Website (`input_url`), password, choice, number, date, address and hidden
+fields are left out: the sender didn't write them as a message, and a website
+field holds a URL by design. A password never reaches the guards or the log.
+
+Fluent Forms requires WordPress 6.5, so the smoke test's Fluent Forms stage
+runs on the 7.1 and 7.2 jobs and is skipped on 6.2.
+
 ### WP Job Manager
 
 The frontend job submission form is protected when WP Job Manager is active,
@@ -505,6 +555,10 @@ and allowlisted senders, still goes to Akismet.
   there stops the submission before WPForms' token check, CAPTCHA
   verification and Akismet run, and the commit is held until
   `wpforms_process_complete` for the same reason (see [WPForms](#wpforms)).
+- **Fluent Forms forms** are checked on `fluentform/before_form_validation`,
+  before Fluent Forms' rate limit, CAPTCHA verification, Akismet and
+  CleanTalk, and the commit is held until `fluentform/before_insert_submission`
+  (see [Fluent Forms](#fluent-forms)).
 - **Comments and WooCommerce reviews** are checked at priority 0. Akismet
   checks every comment on `preprocess_comment` at priority 1, whatever an
   earlier check decided, so when this plugin sends a comment to the spam queue

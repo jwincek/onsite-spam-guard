@@ -26,6 +26,25 @@ The user-facing changelog shipped to WordPress.org lives in the
   are the message, the first name and email fields are the sender, phone
   fields go to the placeholder-phone check, and website and choice fields are
   left out. Per-form thresholds use the `wpforms` context.
+- **Fluent Forms** (#40): every Fluent Forms form is protected, and a
+  **Fluent Forms forms** switch appears under Protection targets. Fluent
+  Forms limits how often one address can submit, and its honeypot and token
+  check are off until a site turns them on; this adds the honeypot, time and
+  signature checks from the start, plus the keyword and link rules, the
+  structural checks, duplicate detection and the log. The hidden fields are
+  rendered inside the form and read from the posted form data, because
+  Fluent Forms drops keys that aren't form fields before its hooks see them.
+  A refusal is Fluent Forms' own form-level validation error, shown below the
+  submit button, and it stops the submission before Fluent Forms' rate limit,
+  CAPTCHA verification, Akismet and CleanTalk run. What the guards record
+  waits until Fluent Forms is about to save the entry, and is dropped if
+  Akismet or CleanTalk marked it as spam, so a submission Fluent Forms
+  refused can be sent again without being refused as a duplicate. Field
+  types decide what each value is: text, paragraph and rich-text fields are
+  the message, the first name and email fields are the sender, phone fields
+  go to the placeholder-phone check, and website, password and choice fields
+  are left out. Per-form thresholds use the `fluent_forms` context. Fluent
+  Forms itself requires WordPress 6.5.
 - **Spam Guard → Test a Submission** (#59): paste a message, with a name,
   email, phone and IP address if you like, choose a form, and see which
   checks would object and what the form's settings would do with it: block
@@ -137,6 +156,11 @@ The user-facing changelog shipped to WordPress.org lives in the
   blocked keyword, and a submission WPForms refuses and is then sent again.
   WordPress.org's update checks are answered with an empty reply rather than
   refused, because WordPress 6.2 logs a refused check as a PHP warning.
+- The smoke test has a Fluent Forms stage, built the same way: the real
+  Fluent Forms from WordPress.org, its own submission handler, and the same
+  cases, run on WordPress 6.5 and later and skipped on 6.2. Both stages
+  activate and deactivate their plugin through shared `activate` and
+  `deactivate` modes in `checks.php`, with the plugin's requests answered.
 - `Guard_Runner::run()` takes a third argument, `$defer_commit`, that holds
   an accepted submission's commit until `Guard_Runner::commit_deferred()` or
   `discard_deferred()`; the Contact Form 7 and Jetpack integrations settle it

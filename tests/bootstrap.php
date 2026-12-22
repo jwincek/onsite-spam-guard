@@ -335,8 +335,9 @@ if ( ! function_exists( 'wp_check_comment_disallowed_list' ) ) {
 	}
 }
 if ( ! function_exists( 'esc_html' ) ) {
+	// As core's: special characters encoded, entities already there kept.
 	function esc_html( $text ) {
-		return $text;
+		return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8', false );
 	}
 }
 if ( ! function_exists( 'esc_html__' ) ) {

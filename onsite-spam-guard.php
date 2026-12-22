@@ -94,6 +94,7 @@ function simple_spam_shield_init(): void {
 	\Simple_Spam_Shield\Integrations\Job_Manager::init();
 	\Simple_Spam_Shield\Integrations\Contact_Form_7::init();
 	\Simple_Spam_Shield\Integrations\WPForms::init();
+	\Simple_Spam_Shield\Integrations\Fluent_Forms::init();
 	\Simple_Spam_Shield\Integrations\BuddyPress_Messages::init();
 	\Simple_Spam_Shield\Integrations\Registration::init();
 

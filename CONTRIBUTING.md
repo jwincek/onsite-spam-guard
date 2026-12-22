@@ -86,7 +86,8 @@ host plugin absent, decisions on Jetpack responses (with Jetpack's post type
 and spam status stood in), WooCommerce reviews (with WooCommerce's
 `woocommerce_init` and `product` post type stood in), the log's size limit,
 comments alongside the real Akismet, WPForms forms through the real WPForms
-Lite (both installed from WordPress.org, with their requests answered
+Lite, Fluent Forms forms through the real Fluent Forms on WordPress 6.5 and
+later (all installed from WordPress.org, with their requests answered
 locally), and a debug log free of errors from the plugin. **It
 uninstalls the plugin, so use a WordPress you can throw away**, with `WP_DEBUG`
 and `WP_DEBUG_LOG` on.
@@ -160,8 +161,8 @@ includes/core/         Infrastructure: Config, Guard_Runner, Database_Manager, C
                        Assets, Admin, At_A_Glance, Lifecycle, Submission_Test
 includes/guards/       One class per spam check
 includes/integrations/ One thin consumer per protected form (comments, WooCommerce,
-                       Jetpack, Contact Form 7, WPForms, WP Job Manager, BuddyPress
-                       messages, registration), plus the Abilities API
+                       Jetpack, Contact Form 7, WPForms, Fluent Forms, WP Job Manager,
+                       BuddyPress messages, registration), plus the Abilities API
 admin/                 WP_List_Table for the spam log viewer
 assets/                Front-end honeypot CSS and guard JS; settings-page CSS and JS
 tests/                 PHPUnit unit tests; tests/smoke/ runs against real WordPress
