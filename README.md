@@ -1,6 +1,6 @@
 # Onsite Spam Guard
 
-Config-driven spam prevention for WordPress comments, Contact Form 7, WooCommerce product reviews, Jetpack contact forms and WP Job Manager submissions, with optional protection for account registration and BuddyPress private messages — no external services, no API keys, no CAPTCHA.
+Config-driven spam prevention for WordPress comments, Contact Form 7, WPForms, WooCommerce product reviews, Jetpack contact forms and WP Job Manager submissions, with optional protection for account registration and BuddyPress private messages — no external services, no API keys, no CAPTCHA.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ uninstall.php            → Clean deletion of all plugin data
 - PHP 8.2+
 - Optional: WooCommerce (for review and account-registration protection)
 - Optional: Jetpack (for contact form protection)
-- Optional: Contact Form 7, WP Job Manager, BuddyPress (for their forms and messages)
+- Optional: Contact Form 7, WPForms, WP Job Manager, BuddyPress (for their forms and messages)
 - Optional: WordPress 6.9+ (for the read-only abilities)
 
 ## Installation
@@ -89,7 +89,7 @@ says whether a guard is on trial.
 
 Every protected form carries three hidden fields: a honeypot, an HMAC-signed `<issued_at>.<signature>` token minted server-side (`includes/core/class-token.php`), and a behavioral-data field. The time gate reads the token's signed issue time and the signature guard verifies it.
 
-**The fields are rendered on the server**, inside the form's HTML, wherever the form's own plugin offers a hook: comment forms and WooCommerce review forms (classic and block) through `comment_form`, Jetpack forms through `jetpack_contact_form_html`, Contact Form 7, the WP Job Manager submission form, and the registration forms. Because the honeypot is in the HTML, a bot that fills every field trips it whether or not it runs JavaScript. And the forms keep their protection under a strict Content Security Policy, which blocks the inline script WordPress prints for `guard.js`'s settings.
+**The fields are rendered on the server**, inside the form's HTML, wherever the form's own plugin offers a hook: comment forms and WooCommerce review forms (classic and block) through `comment_form`, Jetpack forms through `jetpack_contact_form_html`, Contact Form 7, WPForms through `wpforms_display_submit_before`, the WP Job Manager submission form, and the registration forms. Because the honeypot is in the HTML, a bot that fills every field trips it whether or not it runs JavaScript. And the forms keep their protection under a strict Content Security Policy, which blocks the inline script WordPress prints for `guard.js`'s settings.
 
 `guard.js` then finds the forms — by the honeypot, or by CSS selectors registered through the `simple_spam_shield_form_selectors` filter — and adds what can only come from the browser: behavioral data (mouse movement count, click count, time on page), serialized into the hidden field at submit time. For a form with no server-side hook, such as one another plugin registers only by selector, it also adds the fields themselves; that path needs JavaScript and the inline settings. A `MutationObserver` (debounced) catches forms loaded later, such as AJAX-loaded WooCommerce reviews.
 
@@ -250,6 +250,56 @@ website with `[text your-website]` rather than `[url ...]`, and a text field
 holding nothing but a URL is structurally a URL however it was declared, so it
 is left out of the content too. The exclusion is deliberately narrow: URLs
 appearing *among* prose still count, which is what link-stuffing looks like.
+
+### WPForms
+
+Every WPForms form is protected when WPForms is active, Lite or paid, and the
+form type registers a `wpforms` context for per-form thresholds. WPForms Lite
+has a honeypot and a minimum submit time of its own. What its free version
+lacks are checks on what a submission says and who sends it: its keyword
+filter is paid, and its other options are outside services (CAPTCHAs,
+Akismet). This adds those, plus the log, monitor mode, Log only and Test a
+Submission.
+
+- **Fields:** rendered on `wpforms_display_submit_before`, inside the form,
+  just before the submit button. They are posted as top-level keys beside
+  `wpforms[]`, never inside `wpforms[fields]`: WPForms' own honeypot treats
+  any key there that isn't one of the form's fields as its decoy, filled in.
+  `.wpforms-form` is also registered as a selector, so `guard.js` finds the
+  form either way.
+- **Check:** on `wpforms_process_before`, which receives the entry and the
+  form. A refusal is written to the processor's form-level error
+  (`errors[ $form_id ]['header']`), shown above the form. WPForms reads its
+  errors straight after that hook and stops, so a refused submission never
+  reaches its token check, CAPTCHA verification or Akismet, and isn't saved
+  as an entry, not even in paid WPForms' spam folder; the log has it. It is a
+  form-level error rather than a field error for the reason Contact Form 7's
+  verdict is a spam flag: a field error tells a spammer what to change.
+- **Commit:** WPForms' own checks run after this one, so what the guards
+  record is held (`Guard_Runner::run( $data, 'wpforms', true )`) and
+  committed on `wpforms_process_complete`, which fires only for a submission
+  WPForms accepted and didn't mark as spam. A submission WPForms refused, for
+  a missing required field or an expired CAPTCHA, can be sent again without
+  being refused as a duplicate.
+
+Field types decide what each value is, never labels:
+
+| Guard input | Field types |
+| --- | --- |
+| `content` | `text`, `textarea`, `richtext` |
+| `author` | first `name` (first, middle and last joined) |
+| `email` | first `email` (the primary address when confirmation is on) |
+| `phone` | every `phone`, one per line — read by the placeholder-phone guard, not screened as content |
+
+`url` fields are left out, as in Contact Form 7: a form asking for a website
+receives a URL from every genuine submission. Choice fields (dropdowns,
+checkboxes, radio buttons) are left out because the sender didn't write them.
+
+WPForms' stylesheet resets everything inside its forms with
+`div.wpforms-container-full *`, which is more specific than the honeypot's
+own rule and put back its position, size and overflow. The field stayed
+invisible but took up space above the submit button, so the honeypot's
+hiding rules are `!important`.
 
 ### WP Job Manager
 
@@ -451,6 +501,10 @@ and allowlisted senders, still goes to Akismet.
   `WP_Error`, which counts as refused). Otherwise a visitor refused by an
   expired CAPTCHA token would be refused again, as a duplicate, on sending
   the same message.
+- **WPForms forms** are checked on `wpforms_process_before`. An error found
+  there stops the submission before WPForms' token check, CAPTCHA
+  verification and Akismet run, and the commit is held until
+  `wpforms_process_complete` for the same reason (see [WPForms](#wpforms)).
 - **Comments and WooCommerce reviews** are checked at priority 0. Akismet
   checks every comment on `preprocess_comment` at priority 1, whatever an
   earlier check decided, so when this plugin sends a comment to the spam queue

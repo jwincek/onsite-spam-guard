@@ -22,10 +22,15 @@ is easy to get wrong despite them.
 - **A form integration prints its hidden fields itself,** with
   `Assets::field_markup()` on the form plugin's own hook, as the integrations
   do on `comment_form`, `jetpack_contact_form_html`, `wpcf7_form_elements`,
-  `submit_job_form_end` and the registration forms' hooks. Leaving it to
-  `guard.js` failed twice without an error: when Jetpack changed its markup
-  (1.7.2), and under a strict Content Security Policy, which blocks the inline
-  settings `guard.js` reads (1.7.3).
+  `wpforms_display_submit_before`, `submit_job_form_end` and the registration
+  forms' hooks. Leaving it to `guard.js` failed twice without an error: when
+  Jetpack changed its markup (1.7.2), and under a strict Content Security
+  Policy, which blocks the inline settings `guard.js` reads (1.7.3).
+- **A form plugin's stylesheet can undo the honeypot's hiding.** WPForms
+  resets everything inside its forms with a more specific selector; the field
+  stayed invisible but took up space, which no test showed. For a new
+  integration, look at the rendered form in a browser and check the
+  honeypot's box is 1×1 and off-screen.
 - **In the `comment` and `woo_review` contexts a missing token is refused,**
   not skipped (`Abstract_Guard::is_js_injected_context()`). A change to how
   those forms render must keep the token in them, or every genuine comment is

@@ -3,17 +3,24 @@
  *
  * Uses position + clip instead of display:none / visibility:hidden
  * because some bots are trained to skip hidden fields.
+ *
+ * Every rule is !important because form plugins reset the styles of
+ * everything inside their forms with more specific selectors. WPForms'
+ * `div.wpforms-container-full *` sets position, width, height and
+ * overflow back to their defaults, which left the field taking up space
+ * above the submit button.
  */
 .onsite-spam-guard-hp-wrap {
-	position: absolute;
-	left: -9999px;
-	top: -9999px;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip: rect( 0, 0, 0, 0 );
-	clip-path: inset( 50% );
-	opacity: 0;
-	pointer-events: none;
-	tab-index: -1;
+	position: absolute !important;
+	left: -9999px !important;
+	top: -9999px !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	clip: rect( 0, 0, 0, 0 ) !important;
+	clip-path: inset( 50% ) !important;
+	opacity: 0 !important;
+	pointer-events: none !important;
 }

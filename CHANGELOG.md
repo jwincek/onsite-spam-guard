@@ -11,6 +11,21 @@ The user-facing changelog shipped to WordPress.org lives in the
 ## [Unreleased]
 
 ### Added
+- **WPForms** (#38): every WPForms form is protected, with WPForms Lite or a
+  paid version, and a **WPForms forms** switch appears under Protection
+  targets. WPForms Lite has a honeypot and a minimum submit time of its own
+  but no checks on what a message says or who sends it; this adds the
+  keyword and link rules, the structural checks, duplicate detection and the
+  rate limit, plus the log. The hidden fields are rendered inside the form,
+  outside `wpforms[fields]`, where WPForms' honeypot would take them for its
+  own decoy. A refusal is a form-level error shown above the form, and it
+  stops the submission before WPForms' CAPTCHA verification and Akismet run.
+  What the guards record waits until WPForms accepts the submission, so one
+  WPForms refused can be sent again without being refused as a duplicate.
+  Field types decide what each value is: text, paragraph and rich-text fields
+  are the message, the first name and email fields are the sender, phone
+  fields go to the placeholder-phone check, and website and choice fields are
+  left out. Per-form thresholds use the `wpforms` context.
 - **Spam Guard → Test a Submission** (#59): paste a message, with a name,
   email, phone and IP address if you like, choose a form, and see which
   checks would object and what the form's settings would do with it: block
@@ -111,6 +126,17 @@ The user-facing changelog shipped to WordPress.org lives in the
   review setting.
 
 ### Internal
+- The honeypot's hiding rules are `!important`. WPForms' stylesheet resets
+  everything inside its forms with a more specific selector, which put back
+  the field's position, size and overflow: it stayed invisible but left a
+  gap above the submit button.
+- The smoke test has a WPForms stage: the real WPForms Lite, installed from
+  WordPress.org each run, with every request it makes answered locally. It
+  checks the fields are rendered inside the form once, and drives WPForms'
+  own processor with a genuine message, a duplicate, a filled honeypot, a
+  blocked keyword, and a submission WPForms refuses and is then sent again.
+  WordPress.org's update checks are answered with an empty reply rather than
+  refused, because WordPress 6.2 logs a refused check as a PHP warning.
 - `Guard_Runner::run()` takes a third argument, `$defer_commit`, that holds
   an accepted submission's commit until `Guard_Runner::commit_deferred()` or
   `discard_deferred()`; the Contact Form 7 and Jetpack integrations settle it
