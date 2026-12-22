@@ -24,6 +24,7 @@ use Simple_Spam_Shield\Core\Request;
 use Simple_Spam_Shield\Core\Submission_Test;
 use Simple_Spam_Shield\Guards\Honeypot;
 use Simple_Spam_Shield\Integrations\Comments;
+use Simple_Spam_Shield\Integrations\Fluent_Forms;
 use Simple_Spam_Shield\Integrations\Jetpack_Forms;
 use Simple_Spam_Shield\Integrations\WPForms;
 
@@ -417,12 +418,13 @@ switch ( $mode ) {
 			'Jetpack'        => class_exists( 'Jetpack' ),
 			'Contact Form 7' => defined( 'WPCF7_VERSION' ),
 			'WPForms'        => defined( 'WPFORMS_VERSION' ),
+			'Fluent Forms'   => defined( 'FLUENTFORM_VERSION' ),
 			'WP Job Manager' => class_exists( 'WP_Job_Manager' ),
 			'BuddyPress'     => function_exists( 'buddypress' ),
 		];
 		$check( ! in_array( true, $hosts, true ), 'no host plugin is active (' . implode( ', ', array_keys( $hosts ) ) . ')' );
 
-		foreach ( [ 'Comments', 'WooCommerce', 'Jetpack_Forms', 'Job_Manager', 'Contact_Form_7', 'WPForms', 'BuddyPress_Messages', 'Registration', 'Abilities_API' ] as $integration ) {
+		foreach ( [ 'Comments', 'WooCommerce', 'Jetpack_Forms', 'Job_Manager', 'Contact_Form_7', 'WPForms', 'Fluent_Forms', 'BuddyPress_Messages', 'Registration', 'Abilities_API' ] as $integration ) {
 			call_user_func( [ "Simple_Spam_Shield\\Integrations\\{$integration}", 'init' ] );
 			$check( true, "{$integration}::init() runs without its host" );
 		}
@@ -828,11 +830,22 @@ switch ( $mode ) {
 	 * carry the fields, a refusal must arrive as WPForms' form error and stop
 	 * it, and what the guards record must wait until WPForms accepts it.
 	 */
-	case 'wpforms-activate':
+	/*
+	 * Another plugin, activated or deactivated with every request it makes
+	 * answered here, so none leaves the machine. Takes the plugin's file.
+	 */
+	case 'activate':
+	case 'deactivate':
 		$answer_requests();
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		$activated = activate_plugin( 'wpforms-lite/wpforms.php' );
-		$check( null === $activated && is_plugin_active( 'wpforms-lite/wpforms.php' ), 'WPForms is activated with its requests answered here (' . count( $requests ) . ' answered)' );
+		$file = (string) ( $args[1] ?? '' );
+		if ( 'activate' === $mode ) {
+			$result = activate_plugin( $file );
+			$check( null === $result && is_plugin_active( $file ), "{$file} is activated with its requests answered here (" . count( $requests ) . ' answered)' );
+		} else {
+			deactivate_plugins( $file );
+			$check( ! is_plugin_active( $file ), "{$file} is deactivated with its requests answered here (" . count( $requests ) . ' answered)' );
+		}
 		break;
 
 	case 'wpforms':
@@ -959,12 +972,119 @@ switch ( $mode ) {
 		$_POST = [];
 		wp_delete_post( $form_id, true );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		break;
 
-		// Deactivated here, where any request it makes is answered. run.sh then
-		// deletes its files, which runs none of its code.
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		deactivate_plugins( plugin_basename( WPFORMS_PLUGIN_FILE ) );
-		$check( ! is_plugin_active( plugin_basename( WPFORMS_PLUGIN_FILE ) ), 'WPForms is deactivated with its requests still answered (' . count( $requests ) . ' answered)' );
+	/*
+	 * The real Fluent Forms, a fresh copy from WordPress.org each run (#40).
+	 * The submissions go through its own submission handler: the rendered
+	 * form must carry the fields, a refusal must arrive as its form-level
+	 * validation error before its own checks run, and what the guards record
+	 * must wait until it is saving the submission.
+	 */
+	case 'fluentforms':
+		global $wpdb;
+		$answer_requests();
+		add_filter( 'pre_wp_mail', '__return_true' );
+
+		$check( defined( 'FLUENTFORM_VERSION' ), 'Fluent Forms ' . ( defined( 'FLUENTFORM_VERSION' ) ? FLUENTFORM_VERSION : '' ) . ' is loaded' );
+		$check( false !== has_action( 'fluentform/before_form_validation', [ Fluent_Forms::class, 'check' ] ), 'and its submissions are checked' );
+
+		// The contact form Fluent Forms creates on activation: the first with
+		// an email field and a message field. Field names are the form's own,
+		// read from it rather than assumed.
+		$form_id = 0;
+		$names   = [];
+		foreach ( (array) $wpdb->get_col( "SELECT id FROM {$wpdb->prefix}fluentform_forms WHERE status = 'published' ORDER BY id" ) as $id ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$inputs = \FluentForm\App\Modules\Form\FormFieldsParser::getEssentialInputs( \FluentForm\App\Models\Form::find( (int) $id ), [], [ 'rules', 'raw' ] );
+			$by     = [];
+			foreach ( $inputs as $name => $input ) {
+				$by[ $input['element'] ?? '' ] ??= $name;
+			}
+			if ( isset( $by['input_email'], $by['textarea'] ) ) {
+				$form_id = (int) $id;
+				$names   = $by;
+				break;
+			}
+		}
+		$check( $form_id > 0, "Fluent Forms created a contact form on activation ({$form_id})" );
+
+		$form  = (string) do_shortcode( '[fluentform id="' . $form_id . '"]' );
+		$start = strpos( $form, '<form' );
+		$end   = strpos( $form, '</form>' );
+		$at    = strpos( $form, 'name="simple_spam_shield_form_loaded"' );
+		$check( 1 === substr_count( $form, 'name="simple_spam_shield_form_loaded"' ) && 1 === substr_count( $form, 'onsite-spam-guard-hp-wrap' ), 'the rendered form carries the honeypot and token once' );
+		$check( false !== $start && false !== $at && false !== $end && $start < $at && $at < $end, 'inside the form' );
+
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', $form, $token );
+		$token = $token[1] ?? '';
+		sleep( 4 );
+
+		$_SERVER['REMOTE_ADDR'] = '192.0.2.40';
+		$kept                   = (int) $wpdb->get_var( "SELECT COALESCE( MAX( id ), 0 ) FROM {$log_table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$entries                = static fn(): int => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}fluentform_submissions WHERE form_id = %d", $form_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$saved_before           = $entries();
+
+		// One submission as Fluent Forms' script posts it: the whole form as
+		// one URL-encoded value, the plugin's fields inside it.
+		$submit = static function ( string $message, array $extra = [], string $email = 'jane@example.com' ) use ( $form_id, $token, $names ): string {
+			$data = array_merge(
+				[
+					$names['input_email']                => $email,
+					$names['textarea']                   => $message,
+					'simple_spam_shield_form_loaded'     => $token,
+					'simple_spam_shield_behavioral_data' => '',
+				],
+				isset( $names['input_name'] ) ? [ $names['input_name'] => [ 'first_name' => 'Jane', 'last_name' => 'Doe' ] ] : [],
+				$extra
+			);
+			$_POST  = [
+				'action'  => 'fluentform_submit',
+				'form_id' => (string) $form_id,
+				'data'    => http_build_query( $data ),
+			];
+			$before = did_action( 'fluentform/submission_inserted' );
+			try {
+				( new \FluentForm\App\Services\Form\SubmissionHandlerService() )->handleSubmission( $data, $form_id );
+			} catch ( \FluentForm\Framework\Validator\ValidationException $e ) {
+				$errors = $e->errors()['errors'] ?? [];
+				return is_array( $errors ) ? (string) ( $errors['restricted'][0] ?? 'its own validation errors: ' . implode( ', ', array_keys( $errors ) ) ) : (string) $errors;
+			}
+			return did_action( 'fluentform/submission_inserted' ) > $before ? 'accepted' : 'not saved';
+		};
+		$rows       = static function () use ( $log_table, $kept ): array {
+			global $wpdb;
+			return $wpdb->get_results( $wpdb->prepare( "SELECT guard, context FROM {$log_table} WHERE id > %d ORDER BY id", $kept ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		};
+		$last_guard = static function () use ( $rows ): string {
+			$logged = $rows();
+			return (string) ( $logged ? $logged[ array_key_last( $logged ) ]['guard'] : '' );
+		};
+
+		$result = $submit( 'Hello, do you ship to Canada?' );
+		$check( 'accepted' === $result && [] === $rows(), "a genuine message is accepted, and nothing is logged ({$result})" );
+
+		$result = $submit( 'Hello, do you ship to Canada?' );
+		$check( 'accepted' !== $result && 'duplicate' === $last_guard(), "the same message again is refused as a duplicate ({$result})" );
+
+		$result = $submit( 'A different message.', [ Honeypot::field_name() => 'https://spam.example/' ] );
+		$check( 'accepted' !== $result && 'honeypot' === $last_guard(), "a filled honeypot inside the posted form is refused ({$result})" );
+
+		// "casino" is on the default keyword list.
+		$result = $submit( 'Cheap casino deals every day.' );
+		$check( 'accepted' !== $result && 'keyword_block' === $last_guard(), "a blocked keyword in the message is refused ({$result})" );
+
+		$logged = $rows();
+		$check( 3 === count( $logged ) && [ 'fluent_forms' ] === array_values( array_unique( array_column( $logged, 'context' ) ) ), 'each refusal is logged once, as Fluent Forms' );
+
+		// Fluent Forms refuses it after the plugin's check: the email is required.
+		$result = $submit( 'Is the shop open on Sundays?', [], '' );
+		$check( 'accepted' !== $result && 3 === count( $rows() ), "a submission Fluent Forms refuses is not logged by the plugin ({$result})" );
+		$result = $submit( 'Is the shop open on Sundays?' );
+		$check( 'accepted' === $result, "and sent again with the email, it is accepted, not refused as a duplicate ({$result})" );
+		$check( $entries() - $saved_before === 2, 'Fluent Forms saved the two accepted messages and nothing it or the plugin refused' );
+
+		$_POST = [];
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		break;
 
 	/*

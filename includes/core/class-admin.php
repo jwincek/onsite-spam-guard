@@ -265,6 +265,10 @@ final class Admin {
 			self::add_toggle( 'simple_spam_shield_protect_wpforms', __( 'WPForms forms', 'onsite-spam-guard' ), $tabs['general']['page'], 'simple_spam_shield_targets', true );
 		}
 
+		if ( defined( 'FLUENTFORM_VERSION' ) ) {
+			self::add_toggle( 'simple_spam_shield_protect_fluent_forms', __( 'Fluent Forms forms', 'onsite-spam-guard' ), $tabs['general']['page'], 'simple_spam_shield_targets', true );
+		}
+
 		if ( defined( 'JOB_MANAGER_VERSION' ) ) {
 			self::add_toggle( 'simple_spam_shield_protect_job_manager', __( 'WP Job Manager job submissions', 'onsite-spam-guard' ), $tabs['general']['page'], 'simple_spam_shield_targets', true );
 		}

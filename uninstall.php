@@ -42,6 +42,7 @@ function simple_spam_shield_uninstall_site(): void {
 		'simple_spam_shield_protect_job_manager',
 		'simple_spam_shield_protect_cf7',
 		'simple_spam_shield_protect_wpforms',
+		'simple_spam_shield_protect_fluent_forms',
 		'simple_spam_shield_protect_bp_messages',
 		'simple_spam_shield_protect_registration',
 		'simple_spam_shield_honeypot_enabled',

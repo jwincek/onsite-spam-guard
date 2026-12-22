@@ -32,8 +32,9 @@
 #      reaches Akismet, and none of Akismet's requests leaves the machine.
 #  12. The real WPForms Lite: the fields inside its form, refusals as its
 #      form error, nothing recorded until it accepts a submission.
-#  13. Uninstall, including the verdicts and decisions on responses.
-#  14. The debug log holds no error from this plugin (see scan_log).
+#  13. The real Fluent Forms, the same way (WordPress 6.5 and later).
+#  14. Uninstall, including the verdicts and decisions on responses.
+#  15. The debug log holds no error from this plugin (see scan_log).
 #
 # Usage:
 #   tests/smoke/run.sh <wordpress-dir> <built-plugin-dir>
@@ -127,13 +128,27 @@ stage "12. Alongside WPForms"
 # leaves the machine. Deleting the files afterwards runs none of its code.
 # Gone before the uninstall stage.
 wpcli plugin install wpforms-lite --quiet
-checks wpforms-activate
+checks activate wpforms-lite/wpforms.php
 checks wpforms
+checks deactivate wpforms-lite/wpforms.php
 wpcli plugin delete wpforms-lite --quiet
 
-stage "13. Uninstall"
+stage "13. Alongside Fluent Forms"
+# The real Fluent Forms, handled the same way. It requires WordPress 6.5, so
+# the floor job skips it.
+if [ "$( wpcli eval 'echo version_compare( get_bloginfo( "version" ), "6.5", ">=" ) ? "yes" : "no";' )" = yes ]; then
+	wpcli plugin install fluentform --quiet
+	checks activate fluentform/fluentform.php
+	checks fluentforms
+	checks deactivate fluentform/fluentform.php
+	wpcli plugin delete fluentform --quiet
+else
+	echo "  skip  Fluent Forms requires WordPress 6.5"
+fi
+
+stage "14. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "14. PHP errors"
+stage "15. PHP errors"
 scan_log
