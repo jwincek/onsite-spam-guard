@@ -147,6 +147,14 @@ The user-facing changelog shipped to WordPress.org lives in the
   review setting.
 
 ### Internal
+- The optional behavioral check has tests for each scoring rule and the
+  edges of its band, the threshold, a per-form threshold, and the scores
+  realistic visitors get today, pinned so a change to the rules is
+  deliberate (#102). The four earlier tests caught none of 14 deliberate
+  changes to the scoring; these catch all of them. The smoke test gains a
+  stage that switches the check on and sends bot-like, human-like and
+  missing data through real comments, the only test of the comment form's
+  data reaching the check.
 - `Link_Limit::is_bare_url()` is the one test for a field holding nothing but
   a web address. Contact Form 7's private copy is gone, and the WPForms and
   Fluent Forms integrations use it too.
