@@ -4,7 +4,7 @@ Tags: spam, antispam, comments, honeypot, woocommerce
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -202,9 +202,22 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 3. The Per-form tab — override any threshold for one form, see the starting values a form brings with it, or run a single form in monitor mode and see what enforcing it would catch.
 4. The Allowlist tab — allowed IPs, CIDR ranges and emails, the trusted-proxy option, and a check that it matches how your server is reached.
 5. The Logging tab — log retention and size, how much of each IP address to keep, and the option to keep or delete data when the plugin is removed.
-6. The Spam Logs viewer — every guard that matched, what monitor mode would have blocked and what a check on trial logged, filters by guard, form and outcome, and per-row and bulk delete.
+6. The Spam Logs viewer — every guard that matched, what monitor mode would have blocked and what a check on trial logged, filters by guard, form and outcome, a Test link for each entry, and per-row and bulk delete.
+7. Test a Submission — paste a message, choose a form, and see which checks would block it, which would only log it, and which can't be judged from pasted text. Nothing is blocked, logged or counted.
+8. The dashboard's At a Glance box — spam blocked this week, and anything monitor mode let through, each linked to those entries in the Spam Logs.
 
 == Changelog ==
+
+= 1.9.0 =
+* New: WPForms forms are protected, with WPForms Lite or a paid version. WPForms Lite has a honeypot and a minimum submit time of its own; this adds your keyword and link rules, the checks for sales outreach, duplicate detection, the rate limit and the log.
+* New: Fluent Forms forms are protected. Fluent Forms' own honeypot and token check are off until you turn them on; this adds a honeypot and timing checks from the start, plus your keyword and link rules, the checks for sales outreach, duplicate detection and the log.
+* New: Spam Guard → Test a Submission. Paste a message, choose a form, and see which checks would block it and why. Nothing is blocked, logged or counted. Each Spam Logs entry has a Test link that fills the page in from it.
+* New: the dashboard's At a Glance box shows how much spam was blocked this week, and anything monitor mode let through.
+* Changed: the plugin's checks run before Akismet on comments, WooCommerce reviews, Contact Form 7 and Jetpack forms, so a submission it refuses doesn't use up an Akismet check.
+* Changed: Site Health reports a critical problem when your site sits behind a proxy the plugin isn't set to trust and the rate limit is on, because every visitor would then share one allowance.
+* Fixed: WooCommerce product reviews follow their own setting and their own per-form settings. They were checked as comments, and with comment protection off they weren't checked at all. If you protected comments, your reviews stay protected the same way after updating.
+* Fixed: on a multisite network, every site now gets the plugin's default settings, including the blocked keywords; deactivating across the network stops every site's daily clean-up; and deleting a site deletes its spam log.
+* Fixed: after one comment was sent to spam, later comments created in the same request, during an import for example, were sent to spam too.
 
 = 1.8.0 =
 * New: four checks aimed at sales outreach and lead-generation messages. "Link in a name" refuses a name field holding a link, and blocks from the start. "Sender at the site's own domain", "Placeholder phone number" and "Site's own web address in the message" start in Log only.
@@ -319,6 +332,9 @@ By default, yes — deleting the plugin (not just deactivating it) drops its dat
 * Developed by Jerome Wincek, with engineering assistance from Anthropic's Claude.
 
 == Upgrade Notice ==
+
+= 1.9.0 =
+Protects WPForms and Fluent Forms, adds a Test a Submission page and a weekly spam count in At a Glance, and runs before Akismet. Reviews now follow their own setting; if you protected comments, your reviews stay protected.
 
 = 1.8.0 =
 New checks for sales and lead-generation spam: "Link in a name" blocks straight away; three more start in Log only, so you can see what they would catch first. Also a size limit on the spam log, and an option to keep shortened or no IP addresses.

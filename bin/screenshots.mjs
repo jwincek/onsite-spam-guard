@@ -23,7 +23,7 @@
 
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +45,8 @@ const NAV_TIMEOUT = Number( process.env.OSG_TIMEOUT || 120000 );
 
 const SETTINGS_URL = `${ SITE }/wp-admin/admin.php?page=onsite-spam-guard`;
 const LOGS_URL     = `${ SITE }/wp-admin/admin.php?page=onsite-spam-guard-spam-logs`;
-
+const TEST_URL     = `${ SITE }/wp-admin/admin.php?page=onsite-spam-guard-test`;
+const DASH_URL     = `${ SITE }/wp-admin/index.php`;
 /** The published order. Keep in step with readme.txt `== Screenshots ==`. */
 const SHOTS = [
 	// The General tab lists every form the plugin protects on this site, and
@@ -65,6 +66,27 @@ const SHOTS = [
 	{ n: 4, url: SETTINGS_URL, tab: 'allowlist', name: 'Allowlist tab' },
 	{ n: 5, url: SETTINGS_URL, tab: 'logging',   name: 'Logging tab' },
 	{ n: 6, url: LOGS_URL,     tab: null,        name: 'Spam Logs viewer' },
+	// A test run on the page, so the shot shows a verdict rather than an
+	// empty form: a link in the name blocks, and the placeholder phone number
+	// is on trial by default, so it shows what Log only looks like here too.
+	// Documentation addresses and reserved domains only.
+	{
+		n: 7, url: TEST_URL, tab: null, name: 'Test a Submission',
+		submit: {
+			context: 'jetpack_form',
+			author:  'Growth Team https://example.com/seo',
+			email:   'outreach@example.com',
+			phone:   '(555) 555-0142',
+			content: 'Hi, I just visited your website and found a few quick wins for your search ranking. Can we schedule a 10-minute call this week?',
+			ip:      '203.0.113.50',
+		},
+	},
+	// Only the At a Glance box. Other plugins add their own counts to it;
+	// those are hidden so the shot shows core's lines and this plugin's.
+	{
+		n: 8, url: DASH_URL, tab: null, name: 'At a Glance', frame: '#dashboard_right_now',
+		keep: [ 'post-count', 'page-count', 'comment-count', 'onsite-spam-guard-glance', 'onsite-spam-guard-glance-monitored' ],
+	},
 ];
 
 /**
@@ -117,6 +139,37 @@ function wp( php ) {
 	}
 
 	return raw.slice( start + START.length, end ).trim();
+}
+
+/**
+ * Refuse to run when readme.txt's `== Screenshots ==` captions and SHOTS
+ * disagree in number: WordPress.org pairs them by position, so a mismatch
+ * attaches captions to the wrong images without any error.
+ */
+function checkCaptions() {
+	const readme = readFileSync( path.join( PLUGIN_DIR, 'readme.txt' ), 'utf8' );
+	const block  = readme.split( /^== Screenshots ==$/m )[ 1 ]?.split( /^== /m )[ 0 ] ?? '';
+	const count  = ( block.match( /^\d+\. /gm ) || [] ).length;
+
+	if ( count !== SHOTS.length ) {
+		throw new Error( `readme.txt has ${ count } screenshot captions but SHOTS has ${ SHOTS.length }. Keep them in step.` );
+	}
+}
+
+/**
+ * Published shots frame the content area only: no admin bar, no sidebar, no
+ * notices. The admin bar in particular can carry debug output (Query
+ * Monitor's timings) that must never ship. The footer sits in
+ * #wpbody-content's bottom padding, so a short page's shot ended by slicing
+ * through it mid-line. Applied after every page load, a form POST included.
+ */
+async function hideChrome( page ) {
+	await page.addStyleTag( {
+		content: `#wpadminbar, #wpfooter, .update-nag, #screen-meta-links,
+		          .notice:not(.inline), .updated:not(.inline), .error:not(.inline)
+		              { display: none !important; }
+		          html.wp-toolbar { padding-top: 0 !important; }`,
+	} );
 }
 
 /**
@@ -190,6 +243,9 @@ function seedLogs() {
 			] );
 			$ids[] = (int) $wpdb->insert_id;
 		}
+		// A cached 7-day summary would leave the seeded rows out of the
+		// Spam Logs and At a Glance counts.
+		\\Simple_Spam_Shield\\Core\\Database_Manager::flush_stats();
 		echo implode( ",", $ids );
 	` );
 
@@ -274,8 +330,8 @@ function restoreFixtures( saved ) {
 }
 
 async function main() {
+	checkCaptions();
 	mkdirSync( OUT_DIR, { recursive: true } );
-
 	const before  = siteState();
 	const cookies = authCookies();
 	const seeded  = seedLogs();
@@ -309,7 +365,7 @@ async function main() {
 		let currentUrl = null;
 
 		for ( const shot of SHOTS ) {
-			// The tabs are client-side, so four of the five shots come from one
+			// The tabs are client-side, so five of the shots come from one
 			// page load. On a site this slow that is worth the extra bookkeeping.
 			if ( shot.url !== currentUrl ) {
 				await page.goto( shot.url, { waitUntil: 'domcontentloaded' } );
@@ -320,18 +376,52 @@ async function main() {
 
 				await page.waitForLoadState( 'load' );
 				currentUrl = shot.url;
+				await hideChrome( page );
+			}
 
-				// Published shots frame the content area only — no admin bar, no
-				// sidebar, no notices. The admin bar in particular can carry
-				// debug output (Query Monitor's timings) that must never ship.
-				// The footer sits in #wpbody-content's bottom padding, so a short
-				// page's shot ended by slicing through it mid-line.
-				await page.addStyleTag( {
-					content: `#wpadminbar, #wpfooter, .update-nag, #screen-meta-links,
-					          .notice:not(.inline), .updated:not(.inline), .error:not(.inline)
-					              { display: none !important; }
-					          html.wp-toolbar { padding-top: 0 !important; }`,
-				} );
+			// Run a test on the page the way an admin would: fill in the form
+			// and press Test. The result is rendered by the POST's response.
+			if ( shot.submit ) {
+				await page.selectOption( '#simple-spam-shield-test-context', shot.submit.context );
+				for ( const field of [ 'author', 'email', 'phone', 'ip' ] ) {
+					await page.fill( `input[name="${ field }"]`, shot.submit[ field ] );
+				}
+				await page.fill( '#simple-spam-shield-test-content', shot.submit.content );
+				await Promise.all( [
+					page.waitForNavigation( { waitUntil: 'load' } ),
+					page.click( '#simple_spam_shield_test' ),
+				] );
+				if ( await page.locator( '.wrap table.widefat' ).count() === 0 ) {
+					throw new Error( 'Test a Submission showed no result after pressing Test.' );
+				}
+				// The POST is a new page: the next shot must load its own.
+				currentUrl = null;
+				await hideChrome( page );
+			}
+
+			// Presentation only: hide list items other plugins add to a box,
+			// keeping those whose class names are listed.
+			if ( shot.keep ) {
+				const hidden = await page.evaluate(
+					( { frame, keep } ) => {
+						const items = document.querySelectorAll( `${ frame } .main li` );
+						let n = 0;
+						items.forEach( ( li ) => {
+							const own = li.className.split( /\s+/ ).concat(
+								Array.from( li.querySelectorAll( '[class]' ) ).flatMap( ( el ) => el.className.split( /\s+/ ) )
+							);
+							if ( ! keep.some( ( name ) => own.includes( name ) ) ) {
+								li.style.display = 'none';
+								n++;
+							}
+						} );
+						return { total: items.length, hidden: n };
+					},
+					{ frame: shot.frame, keep: shot.keep }
+				);
+				if ( hidden.total === hidden.hidden ) {
+					throw new Error( `Every item in ${ shot.frame } was hidden: did a class name change?` );
+				}
 			}
 
 			if ( shot.tab ) {
@@ -417,21 +507,33 @@ async function main() {
 			// loopback IP and a WP-CLI user agent are noise in a listing image.
 			// Presentation only: nothing is deleted from the site's own logs.
 			if ( shot.url === LOGS_URL ) {
-				await page.evaluate( () => {
+				const actions = await page.evaluate( () => {
 					document.querySelectorAll( '#the-list tr' ).forEach( ( row ) => {
 						if ( /127\.0\.0\.1|::1|WP CLI/.test( row.textContent || '' ) ) {
 							row.remove();
 						}
 					} );
+					// Row actions (Test, Delete) appear only on hover. Show the
+					// first row's, as WordPress does for keyboard focus, so the
+					// shot carries what its caption describes.
+					const first = document.querySelector( '#the-list tr .row-actions' );
+					if ( first ) {
+						first.classList.add( 'visible' );
+					}
+					return first ? first.textContent.trim() : '';
 				} );
+				if ( ! /Test/.test( actions ) ) {
+					throw new Error( `The first log entry has no Test link (row actions: "${ actions }").` );
+				}
 			}
 
 			// Element screenshot, not fullPage: a full page here is dominated by
 			// the admin sidebar's height and comes out mostly whitespace, which
 			// the listing page then shrinks to mush.
-			const body = page.locator( '#wpbody-content' );
+			const frame = shot.frame || '#wpbody-content';
+			const body  = page.locator( frame );
 			if ( await body.count() === 0 ) {
-				throw new Error( 'Could not find #wpbody-content to frame the shot.' );
+				throw new Error( `Could not find ${ frame } to frame the shot.` );
 			}
 
 			const file = path.join( OUT_DIR, `screenshot-${ shot.n }.png` );

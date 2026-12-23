@@ -279,7 +279,8 @@ fails if anything differs.
 
 The Per-form shot shows the WP Job Manager and Contact Form 7 sections, so both
 plugins must be active on the site generating the shots; the script fails
-rather than publish a shot without them.
+rather than publish a shot without them. The Test a Submission shot runs a test
+on the page with a Jetpack contact form chosen, so Jetpack must be active too.
 
 If wp-cli on your machine needs extra arguments to reach the database, pass them
 through:
@@ -294,7 +295,8 @@ Other variables: `OSG_URL` (default `http://vchs-test.local`), `OSG_OUT`,
 **Numbering is load-bearing.** `screenshot-N.png` pairs with the Nth line of the
 `== Screenshots ==` block in `readme.txt`. A gap or a mismatch fails silently on
 WordPress.org — captions attach to the wrong image. The `SHOTS` array in
-`bin/screenshots.mjs` is the source of that order; keep the two in step.
+`bin/screenshots.mjs` is the source of that order; keep the two in step. The
+script refuses to run when the number of captions and shots differ.
 
 ## Distribution
 
