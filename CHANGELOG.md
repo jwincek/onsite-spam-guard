@@ -10,6 +10,8 @@ The user-facing changelog shipped to WordPress.org lives in the
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
 ### Added
 - **WPForms** (#38): every WPForms form is protected, with WPForms Lite or a
   paid version, and a **WPForms forms** switch appears under Protection
@@ -147,6 +149,10 @@ The user-facing changelog shipped to WordPress.org lives in the
   review setting.
 
 ### Internal
+- `bin/screenshots.mjs` takes two more shots: a test run on the Test a
+  Submission page, and the dashboard's At a Glance box with other plugins'
+  counts hidden. It shows the first Spam Logs entry's row actions, and
+  refuses to run when the readme's captions and its shots differ in number.
 - The optional behavioral check has tests for each scoring rule and the
   edges of its band, the threshold, a per-form threshold, and the scores
   realistic visitors get today, pinned so a change to the rules is
@@ -940,7 +946,8 @@ Initial release.
   their own forms: `simple_spam_shield_check()`,
   `simple_spam_shield_protect_selector()`, and `simple_spam_shield_field_markup()`.
 
-[Unreleased]: https://github.com/jwincek/onsite-spam-guard/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/jwincek/onsite-spam-guard/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/jwincek/onsite-spam-guard/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.4...v1.8.0
 [1.7.4]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.3...v1.7.4
 [1.7.3]: https://github.com/jwincek/onsite-spam-guard/compare/v1.7.2...v1.7.3
