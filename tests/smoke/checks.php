@@ -707,6 +707,99 @@ switch ( $mode ) {
 		break;
 
 	/*
+	 * The optional behavioral check, through real comments: wp_new_comment()
+	 * with the data in the posted form, as the comment form sends it. It is
+	 * off by default, so every other stage sends the field empty and never
+	 * runs it.
+	 */
+	case 'behavioral':
+		global $wpdb;
+		// Every comment comes from one address; core's flood check would
+		// refuse all but the first.
+		add_filter( 'wp_is_comment_flood', '__return_false', 99 );
+
+		$kept = (int) $wpdb->get_var( "SELECT COALESCE( MAX(id), 0 ) FROM {$log_table}" );
+		$post = (int) wp_insert_post(
+			[
+				'post_title'     => 'Smoke: behavioral',
+				'post_status'    => 'publish',
+				'comment_status' => 'open',
+			]
+		);
+		preg_match( '/name="simple_spam_shield_form_loaded" value="([^"]+)"/', Assets::field_markup(), $token );
+		$token = $token[1] ?? '';
+		sleep( 4 );
+
+		$made    = [];
+		$n       = 0;
+		$comment = static function ( string $behavioral ) use ( $post, $token, &$made, &$n ): string {
+			++$n;
+			$_POST = [
+				Honeypot::field_name()               => '',
+				'simple_spam_shield_form_loaded'     => $token,
+				'simple_spam_shield_behavioral_data' => $behavioral,
+			];
+			$id    = wp_new_comment(
+				[
+					'comment_post_ID'      => $post,
+					'comment_author'       => 'Smoke Test',
+					'comment_author_email' => 'smoke@example.com',
+					'comment_author_url'   => '',
+					'comment_content'      => "Smoke behavioral comment number {$n}.",
+					'comment_type'         => 'comment',
+					'comment_parent'       => 0,
+					'user_id'              => 0,
+				],
+				true
+			);
+			$_POST = [];
+			if ( is_wp_error( $id ) ) {
+				return 'error: ' . $id->get_error_code();
+			}
+			$made[] = (int) $id;
+			return (string) wp_get_comment_status( (int) $id );
+		};
+		// What guard.js sends: seconds since the page loaded, mouse movements, clicks.
+		$bot   = (string) wp_json_encode( [ 'time_spent' => 0.8, 'mouse_movements' => 0, 'clicks' => 0 ] );
+		$human = (string) wp_json_encode( [ 'time_spent' => 30.5, 'mouse_movements' => 40, 'clicks' => 3 ] );
+		$last  = static fn(): string => (string) ( $latest_row()['guard'] ?? '' );
+
+		$status = $comment( $bot );
+		$check( false === (bool) get_option( 'simple_spam_shield_behavioral_enabled' ) && 'spam' !== $status && 'behavioral' !== $last(), "off by default: bot-like data is not checked ({$status})" );
+
+		update_option( 'simple_spam_shield_behavioral_enabled', true );
+
+		$status = $comment( $bot );
+		$row    = $latest_row();
+		$check( 'spam' === $status && 'behavioral' === ( $row['guard'] ?? '' ) && 'blocked' === ( $row['outcome'] ?? '' ), "switched on, a comment with bot-like data is refused and logged as a behavioral block ({$status})" );
+
+		$status = $comment( $human );
+		$check( 'spam' !== $status, "a comment with human-like data is accepted ({$status})" );
+
+		$status = $comment( '' );
+		$check( 'spam' !== $status, "a comment without the data is accepted: the check skips rather than refusing ({$status})" );
+
+		$threshold = Contexts::option( 'simple_spam_shield_behavioral_threshold', 'comment' );
+		update_option( $threshold, 1 );
+		$status = $comment( $bot );
+		delete_option( $threshold );
+		$check( 'spam' !== $status, "a per-form threshold of 1 for comments lets the same bot-like data through ({$status})" );
+
+		update_option( Guard_Runner::log_only_option( 'behavioral' ), true );
+		$status = $comment( $bot );
+		$row    = $latest_row();
+		delete_option( Guard_Runner::log_only_option( 'behavioral' ) );
+		$check( 'spam' !== $status && 'behavioral' === ( $row['guard'] ?? '' ) && 'log_only' === ( $row['outcome'] ?? '' ), "on trial, it is let through and logged as log only ({$status})" );
+
+		delete_option( 'simple_spam_shield_behavioral_enabled' );
+		foreach ( $made as $id ) {
+			wp_delete_comment( $id, true );
+		}
+		wp_delete_post( $post, true );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$log_table} WHERE id > %d", $kept ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		break;
+
+	/*
 	 * Alongside the real Akismet (#89), whose requests are answered here so
 	 * nothing leaves the machine. A comment this plugin refuses never reaches
 	 * it; one it lets through does, even straight after a refused one in the

@@ -84,8 +84,9 @@ upgrade from the previous release (files replaced, no reactivation, no
 admin screens, the guard pipeline, the abilities, every integration with its
 host plugin absent, decisions on Jetpack responses (with Jetpack's post type
 and spam status stood in), WooCommerce reviews (with WooCommerce's
-`woocommerce_init` and `product` post type stood in), the log's size limit,
-comments alongside the real Akismet, WPForms forms through the real WPForms
+`woocommerce_init` and `product` post type stood in), the optional
+behavioral check through real comments, the log's size limit, comments
+alongside the real Akismet, WPForms forms through the real WPForms
 Lite, Fluent Forms forms through the real Fluent Forms on WordPress 6.5 and
 later (all installed from WordPress.org, with their requests answered
 locally), and a debug log free of errors from the plugin. **It

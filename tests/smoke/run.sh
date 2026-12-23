@@ -26,15 +26,18 @@
 #      monitored review's queries.
 #   9. WooCommerce reviews, with WooCommerce's init hook and product post
 #      type stood in: checked and logged as reviews under their own setting.
-#  10. Log size cap: the newest entries kept, the summary counting from
+#  10. The optional behavioral check through real comments: off by default,
+#      bot-like data refused once on, human-like and missing data accepted,
+#      a per-form threshold and Log only respected.
+#  11. Log size cap: the newest entries kept, the summary counting from
 #      when the log is complete and saying why, clearing resetting it.
-#  11. Comments alongside the real Akismet: what this plugin refuses never
+#  12. Comments alongside the real Akismet: what this plugin refuses never
 #      reaches Akismet, and none of Akismet's requests leaves the machine.
-#  12. The real WPForms Lite: the fields inside its form, refusals as its
+#  13. The real WPForms Lite: the fields inside its form, refusals as its
 #      form error, nothing recorded until it accepts a submission.
-#  13. The real Fluent Forms, the same way (WordPress 6.5 and later).
-#  14. Uninstall, including the verdicts and decisions on responses.
-#  15. The debug log holds no error from this plugin (see scan_log).
+#  14. The real Fluent Forms, the same way (WordPress 6.5 and later).
+#  15. Uninstall, including the verdicts and decisions on responses.
+#  16. The debug log holds no error from this plugin (see scan_log).
 #
 # Usage:
 #   tests/smoke/run.sh <wordpress-dir> <built-plugin-dir>
@@ -109,11 +112,14 @@ wpcli option update simple_spam_shield_protect_comments 0 --quiet
 checks reviews-only
 wpcli option update simple_spam_shield_protect_comments "${comments_was}" --quiet
 
-stage "10. Log size cap"
+stage "10. Behavioral check"
+checks behavioral
+
+stage "11. Log size cap"
 # Renders the Spam Logs and settings pages, so wp-admin like stage 4.
 checks log-cap --exec="define( 'WP_ADMIN', true );"
 
-stage "11. Alongside Akismet"
+stage "12. Alongside Akismet"
 # The real Akismet, from WordPress.org; checks.php answers its requests, so
 # none leaves the machine. Activating it sends none. checks.php also
 # deactivates it, because its deactivation always posts to its API; deleting
@@ -122,7 +128,7 @@ wpcli plugin install akismet --activate --quiet
 checks akismet
 wpcli plugin delete akismet --quiet
 
-stage "12. Alongside WPForms"
+stage "13. Alongside WPForms"
 # The real WPForms Lite, from WordPress.org. checks.php activates and
 # deactivates it and answers every request it makes in between, so none
 # leaves the machine. Deleting the files afterwards runs none of its code.
@@ -133,7 +139,7 @@ checks wpforms
 checks deactivate wpforms-lite/wpforms.php
 wpcli plugin delete wpforms-lite --quiet
 
-stage "13. Alongside Fluent Forms"
+stage "14. Alongside Fluent Forms"
 # The real Fluent Forms, handled the same way. It requires WordPress 6.5, so
 # the floor job skips it.
 if [ "$( wpcli eval 'echo version_compare( get_bloginfo( "version" ), "6.5", ">=" ) ? "yes" : "no";' )" = yes ]; then
@@ -146,9 +152,9 @@ else
 	echo "  skip  Fluent Forms requires WordPress 6.5"
 fi
 
-stage "14. Uninstall"
+stage "15. Uninstall"
 wpcli plugin uninstall "${SLUG}" --deactivate --quiet
 checks uninstalled
 
-stage "15. PHP errors"
+stage "16. PHP errors"
 scan_log
