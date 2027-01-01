@@ -398,4 +398,6 @@ silently keeps users on the old version. That is exactly what
 ## Reporting security issues
 
 Please do not open public issues for security vulnerabilities. Report them
-privately to the maintainer so a fix can be prepared before disclosure.
+privately, through GitHub's private vulnerability reporting, so a fix can be
+prepared before disclosure. [SECURITY.md](SECURITY.md) has the link, what to
+include, and what counts as a vulnerability.
